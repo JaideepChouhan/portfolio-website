@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+/* Finalized Theme: Royal Plum & Ochre (Light Mode Only, High Contrast) */
+:root {
+  --canvas: #f6f0e8;
+  --band: #ebe0d5;
+  --paper: #fffcf8;
+  --ink: #140d12;          /* Deep velvet ink for sharp legibility */
+  --ink-soft: #2e2029;     /* High-contrast body copy */
+  --muted: #564550;        /* Accessible secondary copy */
+  --hairline: #c7b6ac;
+  --accent: #4c1e3a;       /* Royal Imperial Plum */
+  --accent-hover: #351228;
+  --accent-ink: #fdf7ef;
+  --gilt: #8c5e1c;         /* Deep Burnished Ochre (high contrast on ivory) */
+  --gilt-bright: #dfc07e;  /* Luminous Gold (high contrast on royal plum) */
+  --leather: #281220;      /* Deep Plum Morocco Leather */
+  --leather-deep: #170912;
+  --desk: #e2d4c8;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--canvas);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 253, 249, 0.85), transparent 44%),
+      radial-gradient(circle at 88% 92%, rgba(140, 94, 28, 0.08), transparent 48%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+    color: var(--ink);
+    overflow-x: clip;
+  }
+
+  /* Royal upright classic display headings */
+  h1, h2, h3, .font-display {
+    font-family: "Cinzel", Georgia, serif;
+    text-wrap: balance;
+    letter-spacing: 0.015em;
+  }
+
+  /* Crisp upright classic serif for readable informative copy */
+  .font-editorial {
+    font-family: "Lora", Georgia, serif;
+  }
+
+  /* Decorative script accent strictly for non-informative ornaments */
+  .font-ornament {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+  }
+
+  .font-mono-archival {
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gentle royal highlights for key words & focal phrases */
+.royal-mark {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--gilt) 75%, transparent);
+  background: linear-gradient(
+    transparent 64%,
+    color-mix(in srgb, var(--gilt-bright) 28%, transparent) 64%
+  );
+  padding-inline: 0.12em;
+}
+
+.royal-mark-light {
+  color: #fff6e6;
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--gilt-bright);
+  padding-inline: 0.08em;
+}
+
+.royal-rule-label {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--gilt) 55%, var(--hairline));
+  background-color: color-mix(in srgb, var(--paper) 92%, var(--gilt-bright));
+  color: var(--accent);
+  padding: 0.18rem 0.55rem;
+}
+
+/* Classic editorial surfaces & museum framing */
+.parchment-sheet {
+  background-color: var(--paper);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(235, 224, 213, 0.28) 100%
+  );
+  border: 1px solid var(--hairline);
+}
+
+.mat-frame {
+  position: relative;
+  background-color: var(--paper);
+  border: 1px solid var(--hairline);
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 5px color-mix(in srgb, var(--gilt) 36%, var(--hairline)),
+    0 24px 48px -28px rgba(20, 13, 18, 0.36);
+}
+
+.velvet-band {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(0, 0, 0, 0.2), transparent 50%);
+}
+
+/* Drop cap for classic monograph openings */
+.classic-dropcap::first-letter {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 600;
+  font-size: 2.95rem;
+  line-height: 0.82;
+  float: left;
+  margin-right: 0.5rem;
+  margin-top: 0.18rem;
+  color: var(--accent);
+}
+
+/* Subtle gold ornament rule */
+.ornament-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ornament-rule::before,
+.ornament-rule::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--gilt) 75%, transparent),
+    transparent
+  );
+}
+
+/* True Open Hardcover Book 3D Geometry */
+.book-stage {
+  perspective: 2600px;
+  perspective-origin: 50% 48%;
+}
+
+.book-sheet {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.book-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.book-verso {
+  transform: rotateY(180deg);
+}
+
+.book-gutter-right {
+  background-image: linear-gradient(
+    90deg,
+    rgba(20, 13, 18, 0.18) 0%,
+    rgba(20, 13, 18, 0.06) 4.5%,
+    rgba(255, 255, 255, 0.24) 12%,
+    transparent 24%
+  );
+}
+
+.book-gutter-left {
+  background-image: linear-gradient(
+    270deg,
+    rgba(20, 13, 18, 0.18) 0%,
+    rgba(20, 13, 18, 0.06) 4.5%,
+    rgba(255, 255, 255, 0.24) 12%,
+    transparent 24%
+  );
+}
+
+.gilded-stack-right {
+  box-shadow:
+    2px 0 0 0 #efe5d0,
+    4px 1px 0 0 #b89146,
+    6px 2px 0 0 #efe5d0,
+    8px 3px 0 0 #8c5e1c,
+    10px 5px 14px -4px rgba(20, 13, 18, 0.36);
+}
+
+.gilded-stack-left {
+  box-shadow:
+    -2px 0 0 0 #efe5d0,
+    -4px 1px 0 0 #b89146,
+    -6px 2px 0 0 #efe5d0,
+    -8px 3px 0 0 #8c5e1c,
+    -10px 5px 14px -4px rgba(20, 13, 18, 0.36);
+}
+
+/* Soft museum entrance animation */
+@keyframes atelierFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-atelier-in {
+  animation: atelierFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes roadmapPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-roadmap-pop {
+  animation: roadmapPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-atelier-in,
+  .animate-roadmap-pop {
+    animation: none !important;
+  }
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--ink);
+}

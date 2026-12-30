@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "GuestbookEntry": {
+      "title": "GuestbookEntry",
+      "description": "A public studio visitor signature left in The Robotics Atelier guestbook. Contains no email or phone PII.",
+      "type": "object",
+      "properties": {
+        "authorName": {
+          "type": "string",
+          "description": "Visitor display name.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "affiliation": {
+          "type": "string",
+          "description": "Optional role, studio, or city note.",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Short reflection or greeting for the studio guestbook.",
+          "minLength": 4,
+          "maxLength": 320
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at creation via request.time."
+        }
+      },
+      "required": ["authorName", "affiliation", "message", "createdAt"]
+    },
+    "ContactNote": {
+      "title": "ContactNote",
+      "description": "A private correspondence note submitted through the Contact desk. Isolated for owner-only reading.",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "description": "Sender full name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "senderEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Sender reply email address (PII — admin read only).",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "reason": {
+          "type": "string",
+          "description": "Inquiry category.",
+          "enum": ["Collaboration", "Robotics Role", "Event", "Research", "Just Say Hi"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Custom correspondence note explaining why the visitor is reaching out.",
+          "minLength": 8,
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at creation via request.time."
+        }
+      },
+      "required": ["senderName", "senderEmail", "reason", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/guestbook/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/GuestbookEntry"
+      },
+      "description": "Publicly readable visitor guestbook signatures; validated creates, admin-only moderation deletes."
+    },
+    "/contactNotes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/ContactNote"
+      },
+      "description": "Write-only private contact correspondence drop box containing sender email PII. Only the verified portfolio owner can read or delete."
+    }
+  }
+}

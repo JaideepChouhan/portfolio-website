@@ -1,0 +1,6 @@
+{
+  "name": "The Robotics Atelier — Jaideep Chouhan",
+  "description": "A quiet, parchment-and-brass digital museum portfolio for robotics engineer Jaideep Chouhan — showcasing autonomous systems, live GitHub archives, dual B.Tech timelines, a scroll-flip leather certificate folio, ambient classical chamber audio, and a visitor guestbook.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

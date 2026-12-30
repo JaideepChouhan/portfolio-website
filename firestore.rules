@@ -1,0 +1,85 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Verified owner check (prevents email spoofing via email_verified == true)
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'jaideepchouhan123@gmail.com';
+    }
+
+    function isValidGuestbookEntry(data) {
+      return data.keys().hasAll(['authorName', 'affiliation', 'message', 'createdAt'])
+        && data.keys().hasOnly(['authorName', 'affiliation', 'message', 'createdAt'])
+        && data.authorName is string
+        && data.authorName.size() >= 2
+        && data.authorName.size() <= 60
+        && data.affiliation is string
+        && data.affiliation.size() <= 60
+        && data.message is string
+        && data.message.size() >= 4
+        && data.message.size() <= 320
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 120
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidContactNote(data) {
+      return data.keys().hasAll(['senderName', 'senderEmail', 'reason', 'message', 'createdAt'])
+        && data.keys().hasOnly(['senderName', 'senderEmail', 'reason', 'message', 'createdAt'])
+        && data.senderName is string
+        && data.senderName.size() >= 2
+        && data.senderName.size() <= 80
+        && isValidEmail(data.senderEmail)
+        && data.reason is string
+        && data.reason in ['Collaboration', 'Robotics Role', 'Event', 'Research', 'Just Say Hi']
+        && data.message is string
+        && data.message.size() >= 8
+        && data.message.size() <= 1200
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Public art-gallery visitor guestbook (contains zero PII)
+    match /guestbook/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit <= 50;
+      allow create: if isValidId(entryId) && isValidGuestbookEntry(incoming());
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // Write-only private correspondence notes (PII isolated to verified owner)
+    match /contactNotes/{noteId} {
+      allow get: if isValidId(noteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(noteId) && isValidContactNote(incoming());
+      allow update: if false;
+      allow delete: if isValidId(noteId) && isAdmin();
+    }
+  }
+}
