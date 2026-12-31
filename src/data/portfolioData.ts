@@ -1,4 +1,4 @@
-import studioPortrait from '../assets/images/studio_portrait_1798615603647.jpg';
+import studioPortrait from '../assets/images/studio_portrait_cutout.webp';
 import atelierDeskHero from '../assets/images/atelier_desk_hero_1798615604082.jpg';
 import sparkHexapodPlate from '../assets/images/spark_hexapod_plate_1798615603891.jpg';
 import lidarPlasterPlate from '../assets/images/lidar_plaster_plate_1798615604680.jpg';

@@ -231,7 +231,7 @@ export function GuestbookModal({ isOpen, onClose }: GuestbookModalProps) {
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-xl flex-col border-l border-white/85 bg-[rgba(255,252,248,0.68)] shadow-[-20px_0_54px_-18px_rgba(20,13,18,0.42)] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]"
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/90 bg-[rgba(255,255,255,0.84)] shadow-[-20px_0_54px_-18px_rgba(15,23,42,0.22)] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]"
         style={{ transform: visible ? 'translateX(0)' : 'translateX(100%)' }}
         onClick={(e) => e.stopPropagation()}
       >

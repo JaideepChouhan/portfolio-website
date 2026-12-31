@@ -84,7 +84,7 @@ export function Header({
                 setMobileOpen(false);
                 onOpenGuestbook();
               }}
-              className="whitespace-nowrap shrink-0 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)] shadow-[0_6px_14px_-6px_rgba(76,30,58,0.5)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-4.5 sm:text-[11px] sm:tracking-[0.15em]"
+              className="whitespace-nowrap shrink-0 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)] shadow-[0_6px_14px_-6px_rgba(15,23,42,0.32)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-4.5 sm:text-[11px] sm:tracking-[0.15em]"
             >
               Guestbook
             </button>

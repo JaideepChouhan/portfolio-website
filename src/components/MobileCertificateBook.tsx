@@ -221,7 +221,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
             />
 
             {/* Bottom Base Page: Index of Plates (no years) */}
-            <div className="absolute inset-0 overflow-hidden border-l-[3px] border-r-[2px] border-l-[var(--leather-deep)] border-r-[var(--gilt-bright)]/65 bg-[var(--paper)] p-3 book-gutter-right shadow-[2px_0_0_0_#efe5d0,4px_1px_0_0_#8c5e1c]">
+            <div className="absolute inset-0 overflow-hidden border-l-[3px] border-r-[2px] border-l-[var(--leather-deep)] border-r-[var(--gilt-bright)]/65 bg-[var(--paper)] p-3 book-gutter-right shadow-[2px_0_0_0_#e2e8f0,4px_1px_0_0_#94a3b8]">
               <div className="flex h-full flex-col justify-between border border-[var(--hairline)] p-4">
                 <div className="border-b border-[var(--hairline)] pb-2">
                   <span className="font-mono-archival text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--gilt)]">

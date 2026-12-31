@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
-/* Finalized Theme: Royal Plum & Ochre (Light Mode Only, High Contrast) */
+/* Finalized Theme: Industrial Robotics Engineering (Light Mode Only, High Contrast) */
 :root {
-  --canvas: #f6f0e8;
-  --band: #ebe0d5;
-  --paper: #fffcf8;
-  --ink: #140d12;          /* Deep velvet ink for sharp legibility */
-  --ink-soft: #2e2029;     /* High-contrast body copy */
-  --muted: #564550;        /* Accessible secondary copy */
-  --hairline: #c7b6ac;
-  --accent: #4c1e3a;       /* Royal Imperial Plum */
-  --accent-hover: #351228;
-  --accent-ink: #fdf7ef;
-  --gilt: #8c5e1c;         /* Deep Burnished Ochre (high contrast on ivory) */
-  --gilt-bright: #dfc07e;  /* Luminous Gold (high contrast on royal plum) */
-  --leather: #281220;      /* Deep Plum Morocco Leather */
-  --leather-deep: #170912;
-  --desk: #e2d4c8;
+  --canvas: #F3F4F6;
+  --band: #E5E7EB;
+  --paper: #FFFFFF;
+  --ink: #0F172A;          /* Deep carbon ink */
+  --ink-soft: #334155;     /* Body copy and descriptions */
+  --muted: #475569;        /* Secondary metadata, inactive nav links, captions */
+  --hairline: #CBD5E1;     /* Fine technical rules, dividers, borders */
+  --accent: #0F172A;       /* Primary carbon-black CTAs, active tabs, dark band */
+  --accent-hover: #1E293B; /* Hover state for primary buttons */
+  --accent-ink: #F8FAFC;   /* Crisp light text on dark accent surfaces */
+  --gilt: #334155;         /* High-contrast technical slate accent */
+  --gilt-bright: #94A3B8;  /* Cool steel highlight on dark slate surfaces */
+  --leather: #1E293B;      /* Slate-graphite backing */
+  --leather-deep: #0F172A; /* Inner board and spine shadow */
+  --desk: #E2E8F0;         /* Neutral cool desk surface */
 }
 
 @layer base {
   html {
     background-color: var(--canvas);
     color: var(--ink);
-    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     scroll-behavior: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -34,38 +34,33 @@
     min-height: 100vh;
     background-color: var(--canvas);
     background-image:
-      /* Soft architectural drafting contour rings so blurred glass refraction is clearly visible */
-      radial-gradient(circle at 84% 12%, transparent 0 118px, rgba(76, 30, 58, 0.14) 119px 120.5px, transparent 121.5px 190px, rgba(140, 94, 28, 0.15) 191px 192.5px, transparent 193.5px),
-      radial-gradient(circle at 12% 48%, transparent 0 148px, rgba(140, 94, 28, 0.14) 149px 150.5px, transparent 151.5px 236px, rgba(76, 30, 58, 0.13) 237px 238.5px, transparent 239.5px),
-      /* Rich yet serene Royal Plum & Ochre watercolor light pools for glass to frost over */
-      radial-gradient(ellipse 46% 42% at 6% 6%, rgba(140, 94, 28, 0.24), transparent 68%),
-      radial-gradient(ellipse 48% 46% at 92% 10%, rgba(76, 30, 58, 0.28), transparent 68%),
-      radial-gradient(ellipse 52% 42% at 14% 62%, rgba(76, 30, 58, 0.23), transparent 70%),
-      radial-gradient(ellipse 48% 40% at 88% 54%, rgba(223, 192, 126, 0.34), transparent 68%),
-      radial-gradient(ellipse 50% 42% at 72% 94%, rgba(76, 30, 58, 0.24), transparent 70%),
-      radial-gradient(ellipse 42% 38% at 28% 96%, rgba(140, 94, 28, 0.20), transparent 68%),
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.036'/%3E%3C/svg%3E");
+      linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+      radial-gradient(circle, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+    background-size: 64px 64px, 64px 64px, 16px 16px;
     background-attachment: fixed;
     color: var(--ink);
     overflow-x: clip;
   }
 
-  /* Royal upright classic display headings */
+  /* Tight upright grotesque display headings */
   h1, h2, h3, .font-display {
-    font-family: "Cinzel", Georgia, serif;
+    font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
     text-wrap: balance;
-    letter-spacing: 0.015em;
+    letter-spacing: -0.025em;
+    font-style: normal;
   }
 
-  /* Crisp upright classic serif for readable informative copy */
+  /* Clean technical sans for readable copy */
   .font-editorial {
-    font-family: "Lora", Georgia, serif;
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-style: normal;
   }
 
-  /* Decorative script accent strictly for non-informative ornaments */
+  /* Secondary label helper mapped cleanly into system sans */
   .font-ornament {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-style: italic;
+    font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+    font-style: normal;
   }
 
   .font-mono-archival {
@@ -78,20 +73,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Gentle royal highlights for key words & focal phrases */
+/* Crisp technical underlines for key phrases */
 .royal-mark {
   color: var(--ink);
   font-weight: 600;
-  border-bottom: 1.5px solid color-mix(in srgb, var(--gilt) 75%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
   background: linear-gradient(
-    transparent 64%,
-    color-mix(in srgb, var(--gilt-bright) 28%, transparent) 64%
+    transparent 68%,
+    rgba(148, 163, 184, 0.22) 68%
   );
-  padding-inline: 0.12em;
+  padding-inline: 0.08em;
 }
 
 .royal-mark-light {
-  color: #fff6e6;
+  color: var(--accent-ink);
   font-weight: 600;
   border-bottom: 1.5px solid var(--gilt-bright);
   padding-inline: 0.08em;
@@ -99,35 +94,34 @@
 
 .royal-rule-label {
   display: inline-block;
-  border: 1px solid color-mix(in srgb, var(--gilt) 55%, var(--hairline));
-  background-color: color-mix(in srgb, var(--paper) 92%, var(--gilt-bright));
-  color: var(--accent);
+  border: 1px solid var(--hairline);
+  background-color: var(--paper);
+  color: var(--ink);
   padding: 0.18rem 0.55rem;
 }
 
-/* Museum Glassmorphism Surfaces — unmistakably frosted, beveled specular glass sheets */
+/* Industrial Frosted Glassmorphism Surfaces — crisp cool white glass sheets */
 .glass-header {
   position: relative;
   overflow: hidden;
   border-radius: 9999px;
   background: linear-gradient(
     180deg,
-    rgba(255, 253, 250, 0.64) 0%,
-    rgba(248, 238, 228, 0.36) 52%,
-    rgba(235, 218, 206, 0.42) 100%
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(248, 250, 252, 0.62) 52%,
+    rgba(241, 245, 249, 0.66) 100%
   );
-  -webkit-backdrop-filter: blur(26px) saturate(175%);
-  backdrop-filter: blur(26px) saturate(175%);
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 2.5px 1px rgba(255, 255, 255, 0.96),
-    inset 2px 0 2px rgba(255, 255, 255, 0.72),
-    inset -2px 0 2px rgba(255, 255, 255, 0.48),
-    inset 0 -3px 6px rgba(76, 30, 58, 0.14),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.65),
-    0 0 0 1px rgba(140, 94, 28, 0.16),
-    0 18px 38px -14px rgba(40, 18, 32, 0.34),
-    0 6px 14px -6px rgba(40, 18, 32, 0.14);
+    inset 0 2px 1px rgba(255, 255, 255, 0.96),
+    inset 1.5px 0 1px rgba(255, 255, 255, 0.72),
+    inset -1.5px 0 1px rgba(255, 255, 255, 0.58),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.06),
+    0 0 0 1px rgba(15, 23, 42, 0.08),
+    0 16px 34px -16px rgba(15, 23, 42, 0.18),
+    0 4px 12px -6px rgba(15, 23, 42, 0.08);
 }
 
 .glass-header::before {
@@ -139,7 +133,7 @@
   border-radius: inherit;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.56) 0%,
     rgba(255, 255, 255, 0.14) 40%,
     transparent 62%
   );
@@ -147,58 +141,56 @@
 
 .glass-panel {
   position: relative;
-  background:
-    linear-gradient(
-      128deg,
-      rgba(255, 255, 255, 0.58) 0%,
-      rgba(255, 252, 248, 0.28) 38%,
-      rgba(235, 220, 208, 0.18) 100%
-    );
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(248, 250, 252, 0.62) 48%,
+    rgba(241, 245, 249, 0.54) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.68),
-    inset 0 -1.5px 0 rgba(76, 30, 58, 0.16),
-    inset -1.5px 0 0 rgba(140, 94, 28, 0.14),
-    0 28px 56px -22px rgba(40, 18, 32, 0.38),
-    0 8px 20px -8px rgba(40, 18, 32, 0.18);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.76),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    inset -1px 0 0 rgba(15, 23, 42, 0.06),
+    0 22px 48px -22px rgba(15, 23, 42, 0.16),
+    0 6px 16px -8px rgba(15, 23, 42, 0.08);
 }
 
 .glass-popup {
   position: relative;
-  background:
-    linear-gradient(
-      132deg,
-      rgba(255, 253, 250, 0.86) 0%,
-      rgba(252, 245, 237, 0.76) 52%,
-      rgba(242, 230, 218, 0.70) 100%
-    );
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-  backdrop-filter: blur(28px) saturate(165%);
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(248, 250, 252, 0.82) 56%,
+    rgba(241, 245, 249, 0.78) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1.5px 0 rgba(76, 30, 58, 0.16),
-    inset -1.5px 0 0 rgba(140, 94, 28, 0.18),
-    0 30px 64px -18px rgba(20, 13, 18, 0.44),
-    0 10px 24px -8px rgba(40, 18, 32, 0.22);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.84),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    inset -1px 0 0 rgba(15, 23, 42, 0.08),
+    0 28px 60px -18px rgba(15, 23, 42, 0.24),
+    0 8px 20px -8px rgba(15, 23, 42, 0.10);
 }
 
 .glass-control {
   background: linear-gradient(
     135deg,
-    rgba(255, 253, 249, 0.52) 0%,
-    rgba(242, 228, 214, 0.3) 100%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(248, 250, 252, 0.56) 100%
   );
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
-  backdrop-filter: blur(16px) saturate(155%);
-  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(203, 213, 225, 0.85);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(76, 30, 58, 0.14),
-    0 10px 22px -12px rgba(40, 18, 32, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+    0 8px 18px -10px rgba(15, 23, 42, 0.14);
 }
 
 .glass-velvet-card {
@@ -206,18 +198,17 @@
   overflow: hidden;
   background: linear-gradient(
     135deg,
-    rgba(255, 246, 232, 0.20) 0%,
-    rgba(255, 246, 232, 0.08) 54%,
-    rgba(223, 192, 126, 0.06) 100%
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(248, 250, 252, 0.04) 54%,
+    rgba(148, 163, 184, 0.05) 100%
   );
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
-  border: 1.5px solid rgba(255, 244, 220, 0.36);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid rgba(148, 163, 184, 0.28);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 250, 240, 0.52),
-    inset 1px 0 0 rgba(255, 250, 240, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
-    0 20px 42px -18px rgba(0, 0, 0, 0.56);
+    inset 0 1px 0 rgba(248, 250, 252, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 18px 38px -18px rgba(0, 0, 0, 0.42);
 }
 
 .glass-velvet-card::before {
@@ -228,31 +219,31 @@
   pointer-events: none;
   background: linear-gradient(
     125deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 32%,
-    transparent 52%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    transparent 54%
   );
 }
 
-/* Classic editorial surfaces upgraded to crisp floating 3D frosted glass sheets */
+/* Crisp frosted-white engineering card surfaces */
 .parchment-sheet {
   position: relative;
   background: linear-gradient(
     132deg,
-    rgba(255, 253, 250, 0.44) 0%,
-    rgba(252, 246, 238, 0.28) 55%,
-    rgba(232, 214, 200, 0.22) 100%
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(248, 250, 252, 0.58) 58%,
+    rgba(241, 245, 249, 0.54) 100%
   );
-  -webkit-backdrop-filter: blur(20px) saturate(158%);
-  backdrop-filter: blur(20px) saturate(158%);
-  border: 1.5px solid rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.7),
-    inset 0 -1.5px 0 rgba(76, 30, 58, 0.16),
-    inset -1.5px 0 0 rgba(140, 94, 28, 0.16),
-    0 22px 42px -20px rgba(40, 18, 32, 0.36),
-    0 6px 14px -5px rgba(40, 18, 32, 0.16);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 rgba(255, 255, 255, 0.76),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 18px 36px -18px rgba(15, 23, 42, 0.14),
+    0 4px 12px -6px rgba(15, 23, 42, 0.06);
 }
 
 .parchment-sheet::after {
@@ -263,9 +254,9 @@
   pointer-events: none;
   background: linear-gradient(
     126deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.1) 26%,
-    transparent 46%
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.08) 28%,
+    transparent 48%
   );
   opacity: 0.72;
   transition: opacity 0.3s ease;
@@ -274,17 +265,16 @@
 .parchment-sheet:hover {
   background: linear-gradient(
     132deg,
-    rgba(255, 253, 250, 0.56) 0%,
-    rgba(252, 246, 238, 0.38) 55%,
-    rgba(232, 214, 200, 0.28) 100%
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(248, 250, 252, 0.70) 58%,
+    rgba(241, 245, 249, 0.64) 100%
   );
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1.5px 0 rgba(140, 94, 28, 0.28),
-    inset 0 0 0 1px rgba(140, 94, 28, 0.34),
-    0 30px 54px -20px rgba(40, 18, 32, 0.42),
-    0 10px 22px -6px rgba(40, 18, 32, 0.18);
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(15, 23, 42, 0.16),
+    0 24px 46px -18px rgba(15, 23, 42, 0.18),
+    0 6px 16px -6px rgba(15, 23, 42, 0.08);
 }
 
 .parchment-sheet:hover::after {
@@ -295,22 +285,20 @@
   position: relative;
   background: linear-gradient(
     132deg,
-    rgba(255, 253, 250, 0.50) 0%,
-    rgba(248, 238, 228, 0.30) 56%,
-    rgba(232, 216, 202, 0.24) 100%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(248, 250, 252, 0.60) 56%,
+    rgba(241, 245, 249, 0.56) 100%
   );
-  -webkit-backdrop-filter: blur(22px) saturate(162%);
-  backdrop-filter: blur(22px) saturate(162%);
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.98),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.78),
-    inset 0 -1.5px 0 rgba(76, 30, 58, 0.18),
-    inset -1.5px 0 0 rgba(140, 94, 28, 0.16),
-    0 0 0 5px rgba(255, 252, 248, 0.34),
-    0 0 0 6px rgba(255, 255, 255, 0.62),
-    0 30px 58px -22px rgba(20, 13, 18, 0.42),
-    0 10px 24px -8px rgba(40, 18, 32, 0.2);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.08),
+    0 24px 48px -22px rgba(15, 23, 42, 0.18),
+    0 8px 20px -8px rgba(15, 23, 42, 0.08);
 }
 
 .mat-frame::before {
@@ -319,9 +307,10 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  border-radius: inherit;
   background: linear-gradient(
     126deg,
-    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.42) 0%,
     rgba(255, 255, 255, 0.08) 28%,
     transparent 48%
   );
@@ -331,20 +320,21 @@
   background-color: var(--accent);
   color: var(--accent-ink);
   background-image:
-    radial-gradient(circle at 18% 18%, rgba(223, 192, 126, 0.14), transparent 44%),
-    radial-gradient(circle at 82% 82%, rgba(0, 0, 0, 0.24), transparent 52%);
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
-/* Drop cap for classic monograph openings */
+/* Clean drop cap for monograph openings */
 .classic-dropcap::first-letter {
-  font-family: "Cinzel", Georgia, serif;
-  font-weight: 600;
-  font-size: 2.95rem;
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.85rem;
   line-height: 0.82;
   float: left;
   margin-right: 0.5rem;
   margin-top: 0.18rem;
-  color: var(--accent);
+  color: var(--ink);
 }
 
 /* Subtle gold ornament rule */
@@ -410,20 +400,20 @@
 
 .gilded-stack-right {
   box-shadow:
-    2px 0 0 0 #efe5d0,
-    4px 1px 0 0 #b89146,
-    6px 2px 0 0 #efe5d0,
-    8px 3px 0 0 #8c5e1c,
-    10px 5px 14px -4px rgba(20, 13, 18, 0.36);
+    2px 0 0 0 #e2e8f0,
+    4px 1px 0 0 #cbd5e1,
+    6px 2px 0 0 #e2e8f0,
+    8px 3px 0 0 #94a3b8,
+    10px 5px 14px -4px rgba(15, 23, 42, 0.24);
 }
 
 .gilded-stack-left {
   box-shadow:
-    -2px 0 0 0 #efe5d0,
-    -4px 1px 0 0 #b89146,
-    -6px 2px 0 0 #efe5d0,
-    -8px 3px 0 0 #8c5e1c,
-    -10px 5px 14px -4px rgba(20, 13, 18, 0.36);
+    -2px 0 0 0 #e2e8f0,
+    -4px 1px 0 0 #cbd5e1,
+    -6px 2px 0 0 #e2e8f0,
+    -8px 3px 0 0 #94a3b8,
+    -10px 5px 14px -4px rgba(15, 23, 42, 0.24);
 }
 
 /* Soft museum entrance animation */

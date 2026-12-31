@@ -1,7 +1,6 @@
 import { ArrowRight, Maximize2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
-  ASSETS,
   EXPERIENCE_SUMMARY,
   GALLERY_PLATES,
   LIFE_CHAPTERS,
@@ -14,6 +13,7 @@ import {
   snapshotElementRect,
   type RectSnapshot,
 } from './PopOutOverlay';
+import { PortraitLidarStage } from './PortraitLidarStage';
 
 interface LandingPageProps {
   onNavigate: (page: PageId) => void;
@@ -50,100 +50,119 @@ export function LandingPage({
 
   return (
     <div className="animate-atelier-in">
-      {/* Monumental Asymmetric Split Studio Hero */}
-      <section className="mx-auto max-w-[1680px] px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8 xl:px-10 md:pb-24 md:pt-14">
-        <div className="grid grid-cols-1 items-center gap-6 sm:gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Left: Double-Framed Exhibition Portrait */}
-          <figure className="mx-auto w-full max-w-[235px] sm:max-w-[340px] lg:col-span-5 lg:max-w-[500px]">
-            <div className="mat-frame p-2.5 sm:p-3.5 md:p-4">
-              <div className="relative aspect-[3/4] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--band)]">
-                <img
-                  src={ASSETS.studioPortrait}
-                  alt="Editorial studio portrait of Jaideep Chouhan"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            </div>
-            <figcaption className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--muted)] sm:mt-4 sm:text-[13px]">
-              <span className="truncate font-editorial font-medium text-[var(--ink-soft)]">
-                Studio Portrait · Jaipur
-              </span>
-              <span className="font-ornament shrink-0 text-sm text-[var(--gilt)] sm:text-base">
-                Ex Libris
-              </span>
-            </figcaption>
-          </figure>
+      {/* Light-Mode Industrial Robotics Engineering Hero */}
+      <section
+        aria-label="Studio Hero"
+        className="relative overflow-x-clip border-b border-[var(--hairline)] bg-[var(--canvas)]/70"
+      >
+        {/* Faint vertical ruler tick marks along left and right edges (zero circles/rings/halos) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 hidden w-4 xl:block"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(to bottom, rgba(15,23,42,0.22) 0 1px, transparent 1px 16px)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 xl:block"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(to bottom, rgba(15,23,42,0.22) 0 1px, transparent 1px 16px)',
+          }}
+        />
 
-          {/* Right: Commanding Upright Royal Intro */}
-          <div className="text-center lg:col-span-7 lg:pl-4 lg:text-left">
-            <p className="inline-block border-b border-[var(--gilt)] pb-1 font-mono-archival text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)] sm:text-[11px] sm:tracking-[0.26em]">
-              The Robotics Atelier
+        <div className="mx-auto grid max-w-[1680px] grid-cols-1 items-end gap-4 px-4 pt-6 sm:gap-8 sm:px-6 sm:pt-10 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pt-14 xl:px-10">
+          {/* Left Column: Technical Eyebrow, Tight Display Title, Copy, Pills, Coordinates */}
+          <div className="relative z-10 pb-2 sm:pb-6 lg:col-span-6 lg:pb-20">
+            <p className="font-mono-archival inline-flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] sm:text-xs">
+              <span
+                aria-hidden="true"
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]"
+              />
+              <span>B.TECH ECE · ROS 2 · LIDAR · JAIPUR</span>
             </p>
 
-            <h1 className="mt-4 font-display text-[38px] font-semibold leading-[1.06] tracking-[0.03em] text-[var(--ink)] sm:mt-5 sm:text-5xl lg:text-[62px]">
-              Jaideep
-              <span className="mt-1 block text-[var(--accent)]">
-                Chouhan
-              </span>
+            <h1
+              className="mt-3 font-display font-bold uppercase leading-[0.94] tracking-[-0.025em] text-[var(--ink)] sm:mt-5"
+              style={{ fontSize: 'clamp(2.85rem, 6.8vw, 6.2rem)' }}
+            >
+              <span className="block">Jaideep</span>
+              <span className="block">Chouhan</span>
             </h1>
 
-            <p className="mx-auto mt-4 max-w-lg font-editorial text-[18px] leading-[1.52] text-[var(--ink-soft)] sm:mt-6 sm:text-[22px] md:text-[24px] lg:mx-0">
-              <span className="royal-mark">Robotics Engineer</span> building machines that{' '}
-              <span className="royal-mark">move</span>,{' '}
-              <span className="royal-mark">see</span>, and{' '}
-              <span className="royal-mark">speak</span>.
+            <p className="mt-3.5 max-w-[46ch] text-base leading-relaxed text-[var(--ink-soft)] sm:mt-6 sm:text-lg">
+              Robotics engineer building autonomous systems, perception pipelines, and custom hardware.
             </p>
 
-            <div className="ornament-rule mx-auto my-4 max-w-[220px] text-xs text-[var(--gilt)] sm:my-6 sm:max-w-md lg:mx-0">
-              <span className="font-ornament text-base text-[var(--gilt)]">✦</span>
-            </div>
-
-            <p className="mx-auto max-w-md font-editorial text-[15px] font-medium text-[var(--muted)] sm:text-[17px] lg:mx-0">
-              {PROFILE.motto}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4 sm:mt-9 sm:gap-6 lg:justify-start">
+            <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-4">
               <button
                 type="button"
                 onClick={() => onNavigate('projects')}
-                className="inline-flex items-center gap-2.5 border border-[var(--accent)] bg-[var(--accent)] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-ink)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-6 sm:py-3 sm:text-xs sm:tracking-[0.18em]"
+                className="whitespace-nowrap rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] sm:px-6 sm:py-3"
               >
                 Explore Projects
-                <ArrowRight className="h-3.5 w-3.5" />
               </button>
-
               <button
                 type="button"
                 onClick={() => onNavigate('certificates')}
-                className="border-b-2 border-[var(--gilt)] pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] sm:text-xs sm:tracking-[0.16em]"
+                className="whitespace-nowrap rounded-full border border-[var(--hairline)] bg-white/80 px-5 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] sm:px-6 sm:py-3"
               >
-                Open Certificate Book
+                Certificate Book →
               </button>
             </div>
+
+            <div className="mt-5 border-t border-[var(--hairline)] pt-3 font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--muted)] sm:mt-8 sm:pt-4 lg:mt-14">
+              <span className="block text-[var(--ink-soft)]">LOC:</span>
+              <span className="mt-0.5 block tabular-nums">26.9124° N, 75.7873° E</span>
+            </div>
+          </div>
+
+          {/* Right Column: Chamfered Slate-Graphite Plane + Interactive LiDAR Point-Cloud Lens */}
+          <div className="relative flex justify-center self-end lg:col-span-6 lg:justify-end">
+            <PortraitLidarStage />
           </div>
         </div>
       </section>
 
-      {/* Rich Full-Bleed Royal Plum Velvet Band: Four Life Acts (no dates) */}
-      <section aria-label="Life chapters" className="velvet-band border-y-2 border-[var(--gilt-bright)]/55">
-        <div className="mx-auto max-w-[1680px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 xl:px-10 md:py-20">
-          <p className="mb-8 text-center font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.26em] text-[var(--gilt-bright)] sm:mb-10 sm:text-[11px]">
-            A Four-Act Studio Journey
-          </p>
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-10">
-            {LIFE_CHAPTERS.map((chapter) => (
+      {/* Minimal Light-Mode Architectural Band: Four Life Acts (no dates) */}
+      <section
+        aria-label="Life chapters"
+        className="border-b border-[var(--hairline)] bg-white/45 backdrop-blur-[2px]"
+      >
+        <div className="mx-auto max-w-[1680px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14 xl:px-10">
+          <div className="mb-7 flex items-center gap-4 sm:mb-9">
+            <span
+              aria-hidden="true"
+              className="inline-block h-1.5 w-1.5 shrink-0 bg-[var(--ink)]"
+            />
+            <p className="font-mono-archival shrink-0 text-[10.5px] font-medium uppercase tracking-[0.22em] text-[var(--muted)] sm:text-[11px]">
+              A Four-Act Studio Journey
+            </p>
+            <div aria-hidden="true" className="h-px flex-1 bg-[var(--hairline)]" />
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 sm:divide-y-0 lg:grid-cols-4 lg:gap-0 lg:divide-x">
+            {LIFE_CHAPTERS.map((chapter, idx) => (
               <article
                 key={chapter.index}
-                className="glass-velvet-card flex flex-col p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-1"
+                className="group relative flex flex-col py-6 first:pt-0 last:pb-0 sm:py-0 lg:px-8 lg:first:pl-0 lg:last:pr-0"
               >
-                <span className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--gilt-bright)]">
-                  {chapter.index}
-                </span>
-                <h2 className="mt-2.5 font-display text-2xl font-semibold tracking-[0.04em] text-[#FFF8EC]">
+                <span
+                  aria-hidden="true"
+                  className="mb-4 hidden h-[1.5px] w-6 bg-[var(--hairline)] transition-all duration-300 group-hover:w-12 group-hover:bg-[var(--ink)] lg:block"
+                />
+                <div className="flex items-center justify-between font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
+                  <span>{chapter.index}</span>
+                  <span className="tabular-nums text-[var(--ink-soft)]/70">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                </div>
+                <h2 className="mt-2 font-display text-xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-[22px]">
                   {chapter.title}
                 </h2>
-                <p className="mt-3 text-[14px] leading-relaxed text-[#EFE3D2]">
+                <p className="mt-2.5 text-[14px] leading-relaxed text-[var(--ink-soft)]">
                   {chapter.summary}
                 </p>
               </article>
@@ -231,7 +250,7 @@ export function LandingPage({
       </section>
 
       {/* Disciplines & Experience Monograph Ledger */}
-      <section className="border-t border-white/70 bg-[rgba(255,252,248,0.34)] backdrop-blur-xl">
+      <section className="border-t border-white/80 bg-white/55 backdrop-blur-xl">
         <div className="mx-auto max-w-[1680px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8 xl:px-10">
           <div className="grid grid-cols-1 gap-12 sm:gap-14 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -331,7 +350,7 @@ export function LandingPage({
             />
           </div>
 
-          <div className="flex flex-col justify-center bg-[rgba(255,252,248,0.62)] p-5 backdrop-blur-md sm:p-7 md:col-span-5 md:p-10">
+          <div className="flex flex-col justify-center bg-white/75 p-5 backdrop-blur-md sm:p-7 md:col-span-5 md:p-10">
             <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--gilt)]">
               {selectedPlate.accession}
             </p>
