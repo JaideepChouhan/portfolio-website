@@ -97,7 +97,7 @@ export function ContactPage() {
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 animate-atelier-in sm:px-5 sm:pb-24 sm:pt-12 md:px-10 md:pt-16">
+    <section className="mx-auto max-w-[1680px] px-4 pb-20 pt-8 animate-atelier-in sm:px-6 sm:pb-24 sm:pt-12 lg:px-8 xl:px-10 md:pt-16">
       <div className="border-b border-[var(--hairline)] pb-6 sm:pb-8">
         <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)]">
           Room V · Correspondence Desk
@@ -133,7 +133,7 @@ export function ContactPage() {
               <button
                 type="button"
                 onClick={() => void handleCopyEmail()}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--hairline)] text-[var(--ink-soft)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="glass-control inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--ink-soft)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 aria-label="Copy email address"
                 title="Copy email"
               >
@@ -389,7 +389,7 @@ export function ContactPage() {
                   Prepare WhatsApp Request
                 </button>
               ) : (
-                <div className="space-y-4 border border-[var(--hairline)] bg-[var(--band)]/65 p-4 sm:p-5">
+                <div className="glass-control space-y-4 p-4 sm:p-5">
                   <p className="font-mono-archival text-[10px] uppercase tracking-[0.18em] text-[var(--gilt)]">
                     Ready Draft Preview
                   </p>

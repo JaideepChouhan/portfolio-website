@@ -1,10 +1,15 @@
 import { ArrowUpRight, Flag, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BLENDER_ROADMAP,
   CREATIVE_ROADMAP,
   type RoadmapStop,
 } from '../data/portfolioData';
+import {
+  PopOutOverlay,
+  snapshotElementRect,
+  type RectSnapshot,
+} from './PopOutOverlay';
 
 type ProjectBranch = 'creative' | 'blender';
 
@@ -62,14 +67,27 @@ function getMobilePath(count: number): { d: string; points: { x: number; y: numb
 function RoadmapPopupCard({
   stop,
   isBlender,
+  popPlacement = 'above',
+  disableEntrance = false,
 }: {
   stop: RoadmapStop;
   isBlender: boolean;
+  popPlacement?: 'above' | 'below';
+  disableEntrance?: boolean;
 }) {
+  const animClass = disableEntrance
+    ? ''
+    : popPlacement === 'below'
+      ? 'animate-roadmap-pop-below'
+      : 'animate-roadmap-pop';
+
   // Blender & Design branch: rendered image ONLY
   if (isBlender) {
     return (
-      <div className="animate-roadmap-pop w-[280px] border-2 border-[var(--gilt)] bg-[var(--paper)] p-2 shadow-[0_24px_50px_-18px_rgba(20,13,18,0.48)]">
+      <div
+        className={`glass-popup ${animClass} w-[280px] border-2 border-[var(--gilt)] p-2`}
+        style={{ transformOrigin: popPlacement === 'below' ? 'center top' : 'center bottom' }}
+      >
         <div className="aspect-[4/3] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--band)]">
           <img
             src={stop.image}
@@ -83,7 +101,10 @@ function RoadmapPopupCard({
   }
 
   return (
-    <div className="animate-roadmap-pop w-[276px] border-2 border-[var(--gilt)] bg-[var(--paper)] p-5 text-left shadow-[0_24px_50px_-18px_rgba(20,13,18,0.48)]">
+    <div
+      className={`glass-popup ${animClass} w-[276px] border-2 border-[var(--gilt)] p-5 text-left`}
+      style={{ transformOrigin: popPlacement === 'below' ? 'center top' : 'center bottom' }}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono-archival text-[9.5px] font-medium uppercase tracking-[0.18em] text-[var(--gilt)]">
           {stop.discipline}
@@ -121,12 +142,36 @@ function RoadmapPopupCard({
 export function ProjectsPage() {
   const [branch, setBranch] = useState<ProjectBranch>('creative');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [mobileSelected, setMobileSelected] = useState<RoadmapStop | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOriginEl, setMobileOriginEl] = useState<HTMLElement | null>(null);
+  const [mobileOriginRect, setMobileOriginRect] = useState<RectSnapshot | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const openMobileStop = (stop: RoadmapStop, el: HTMLElement | null) => {
+    setMobileOriginEl(el);
+    setMobileOriginRect(snapshotElementRect(el));
+    setMobileSelected(stop);
+    setMobileOpen(true);
+  };
+
+  const requestCloseMobileStop = () => {
+    setMobileOpen(false);
+  };
+
+  const finishCloseMobileStop = () => {
+    setMobileSelected(null);
+    setMobileOriginEl(null);
+    setMobileOriginRect(null);
+  };
 
   const isBlender = branch === 'blender';
   const stops = isBlender ? BLENDER_ROADMAP : CREATIVE_ROADMAP;
   const coords = isBlender ? BLENDER_POINTS : CREATIVE_POINTS;
   const svgPath = isBlender ? BLENDER_SVG_PATH : CREATIVE_SVG_PATH;
+
+  const activeDesktopId = pinnedId ?? hoveredId;
 
   const positionedStops: PositionedStop[] = stops.map((stop, idx) => ({
     stop,
@@ -136,22 +181,52 @@ export function ProjectsPage() {
   const mobileLayout = getMobilePath(stops.length);
   const mobileHeight = stops.length * 128 + 38;
 
+  const cancelCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const handleWaypointEnter = (id: string) => {
+    cancelCloseTimer();
+    setHoveredId(id);
+  };
+
+  const handleWaypointLeave = (id: string) => {
+    cancelCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setHoveredId((curr) => (curr === id ? null : curr));
+      closeTimerRef.current = null;
+    }, 260);
+  };
+
   useEffect(() => {
+    cancelCloseTimer();
     setHoveredId(null);
+    setPinnedId(null);
+    setMobileOpen(false);
     setMobileSelected(null);
   }, [branch]);
 
   useEffect(() => {
-    if (!mobileSelected) return;
+    return () => cancelCloseTimer();
+  }, []);
+
+  useEffect(() => {
+    if (!pinnedId && !hoveredId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileSelected(null);
+      if (e.key === 'Escape') {
+        setPinnedId(null);
+        setHoveredId(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mobileSelected]);
+  }, [pinnedId, hoveredId]);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-16 pt-8 animate-atelier-in sm:px-5 sm:pb-20 sm:pt-10 md:px-10 md:pt-12">
+    <section className="mx-auto max-w-[1680px] px-4 pb-16 pt-8 animate-atelier-in sm:px-6 sm:pb-20 sm:pt-10 lg:px-8 xl:px-10 md:pt-12">
       {/* Header & Branch Tabs */}
       <div className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] pb-6 lg:flex-row lg:items-end">
         <div>
@@ -170,7 +245,7 @@ export function ProjectsPage() {
               .
             </span>
             <span className="hidden md:inline">
-              Hover over any flag along the road to reveal the{' '}
+              Hover or click any flag along the road to reveal the{' '}
               <span className="royal-mark">
                 {isBlender ? 'rendered study image' : 'project card & GitHub link'}
               </span>
@@ -182,7 +257,7 @@ export function ProjectsPage() {
         <div
           role="tablist"
           aria-label="Project roadmap branches"
-          className="flex w-full flex-col border border-[var(--hairline)] bg-[var(--paper)] p-1 sm:inline-flex sm:w-auto sm:flex-row"
+          className="glass-control flex w-full flex-col p-1 sm:inline-flex sm:w-auto sm:flex-row"
         >
           <button
             type="button"
@@ -216,7 +291,8 @@ export function ProjectsPage() {
       {/* DESKTOP: Sweeping Horizontal Wavy Dashed Roadmap */}
       <div
         key={`desktop-${branch}`}
-        className="relative mt-8 hidden overflow-visible border border-[var(--hairline)] bg-[var(--paper)] shadow-[0_24px_56px_-30px_rgba(20,13,18,0.34)] md:block"
+        onClick={() => setPinnedId(null)}
+        className="glass-panel relative mt-8 hidden overflow-visible md:block"
       >
         {/* Inner antique map hairline frame */}
         <div
@@ -239,7 +315,7 @@ export function ProjectsPage() {
         </span>
 
         {/* Aspect canvas hosting the wavy dashed road and interactive flags */}
-        <div className="relative mx-auto h-[500px] w-full max-w-[1080px] select-none">
+        <div className="relative mx-auto h-[520px] w-full max-w-[1440px] select-none">
           <svg
             viewBox="0 0 1000 500"
             preserveAspectRatio="none"
@@ -276,7 +352,8 @@ export function ProjectsPage() {
 
           {/* Interactive Royal Flags anchored with pin dots dead-center on the wavy curve */}
           {positionedStops.map(({ stop, xPct, yPct, align, popPlacement }) => {
-            const isOpen = hoveredId === stop.id;
+            const isOpen = activeDesktopId === stop.id;
+            const isPinned = pinnedId === stop.id;
             const alignClass =
               align === 'left'
                 ? '-left-4'
@@ -290,7 +367,7 @@ export function ProjectsPage() {
                   ? 'left-1/2 -translate-x-2/3'
                   : 'left-1/2 -translate-x-1/2';
             const popVertical =
-              popPlacement === 'above' ? 'bottom-[74px]' : 'top-[22px]';
+              popPlacement === 'above' ? 'bottom-[70px]' : 'top-[10px]';
 
             return (
               <div
@@ -301,19 +378,41 @@ export function ProjectsPage() {
                   top: `${yPct}%`,
                   zIndex: isOpen ? 40 : 10,
                 }}
-                onMouseEnter={() => setHoveredId(stop.id)}
-                onMouseLeave={() => setHoveredId((curr) => (curr === stop.id ? null : curr))}
+                onClick={(e) => e.stopPropagation()}
+                onMouseEnter={() => handleWaypointEnter(stop.id)}
+                onMouseLeave={() => handleWaypointLeave(stop.id)}
+                onBlur={(e) => {
+                  const nextFocused = e.relatedTarget as Node | null;
+                  if (nextFocused && e.currentTarget.contains(nextFocused)) return;
+                  if (pinnedId !== stop.id) {
+                    setHoveredId((curr) => (curr === stop.id ? null : curr));
+                  }
+                }}
               >
                 {/* Hit area & interactive flag anchored directly to exact waypoint */}
                 <button
                   type="button"
-                  onFocus={() => setHoveredId(stop.id)}
-                  onBlur={() => setHoveredId((curr) => (curr === stop.id ? null : curr))}
-                  onClick={() => setHoveredId((curr) => (curr === stop.id ? null : stop.id))}
+                  onFocus={() => handleWaypointEnter(stop.id)}
+                  onClick={() => {
+                    cancelCloseTimer();
+                    setPinnedId((curr) => (curr === stop.id ? null : stop.id));
+                    setHoveredId(stop.id);
+                  }}
                   aria-expanded={isOpen}
+                  aria-pressed={isPinned}
                   aria-label={`${stop.name} — ${isBlender ? 'view render' : 'view project card'}`}
-                  className="group relative h-0 w-0 focus:outline-none"
+                  className="group absolute left-0 top-0 h-0 w-0 focus:outline-none"
                 >
+                  {/* Continuous invisible vertical hover bridge connecting banner, pole, and pin */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-1/2 -translate-x-1/2 ${
+                      popPlacement === 'above'
+                        ? '-top-[84px] h-[98px] w-[140px]'
+                        : '-top-[78px] h-[108px] w-[150px]'
+                    }`}
+                  />
+
                   {/* Brass flagpole rising straight up from the exact road pin */}
                   <span
                     aria-hidden="true"
@@ -325,7 +424,7 @@ export function ProjectsPage() {
                     className={`absolute bottom-[40px] flex w-max items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 shadow-sm transition-all duration-200 ${bannerAlignClass} ${
                       isOpen
                         ? '-translate-y-1 border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] shadow-md'
-                        : 'border-[var(--gilt)] bg-[var(--paper)] text-[var(--ink)] group-hover:-translate-y-1 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]'
+                        : 'border-white/80 bg-[rgba(255,253,249,0.52)] text-[var(--ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_18px_-10px_rgba(40,18,32,0.32)] backdrop-blur-xl group-hover:-translate-y-1 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]'
                     }`}
                   >
                     <Flag
@@ -353,16 +452,30 @@ export function ProjectsPage() {
                   </span>
                 </button>
 
-                {/* Hover / Focus Pop-up Card with seamless hover bridge */}
-                {isOpen && (
-                  <div
-                    className={`absolute ${popVertical} ${alignClass} z-50 ${
-                      popPlacement === 'above' ? 'pb-4' : 'pt-4'
-                    }`}
-                  >
-                    <RoadmapPopupCard stop={stop} isBlender={isBlender} />
-                  </div>
-                )}
+                {/* Hover / Focus / Click-Pinned Pop-up Card smoothly sprouting from & returning to exact flag */}
+                <div
+                  onMouseEnter={() => handleWaypointEnter(stop.id)}
+                  onMouseLeave={() => handleWaypointLeave(stop.id)}
+                  aria-hidden={!isOpen}
+                  className={`absolute ${popVertical} ${alignClass} z-50 transition-all duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${
+                    popPlacement === 'above'
+                      ? 'origin-bottom pb-4'
+                      : 'origin-top pt-4'
+                  } ${
+                    isOpen
+                      ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                      : popPlacement === 'above'
+                        ? 'pointer-events-none translate-y-4 scale-[0.72] opacity-0'
+                        : 'pointer-events-none -translate-y-4 scale-[0.72] opacity-0'
+                  }`}
+                >
+                  <RoadmapPopupCard
+                    stop={stop}
+                    isBlender={isBlender}
+                    popPlacement={popPlacement}
+                    disableEntrance
+                  />
+                </div>
               </div>
             );
           })}
@@ -372,7 +485,7 @@ export function ProjectsPage() {
       {/* MOBILE: Vertical Winding Wavy Dashed Roadmap */}
       <div
         key={`mobile-${branch}`}
-        className="relative mt-6 border border-[var(--hairline)] bg-[var(--paper)] p-3 shadow-[0_18px_36px_-22px_rgba(20,13,18,0.32)] md:hidden"
+        className="glass-panel relative mt-6 p-3 md:hidden"
       >
         <div
           aria-hidden="true"
@@ -420,7 +533,7 @@ export function ProjectsPage() {
               >
                 <button
                   type="button"
-                  onClick={() => setMobileSelected(stop)}
+                  onClick={(e) => openMobileStop(stop, e.currentTarget)}
                   className="relative flex items-center focus:outline-none"
                   aria-label={`Open ${stop.name}`}
                 >
@@ -443,7 +556,7 @@ export function ProjectsPage() {
                     } ${
                       isSelected
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                        : 'border-[var(--gilt)] bg-[var(--paper)] text-[var(--ink)]'
+                        : 'border-white/80 bg-[rgba(255,253,249,0.52)] text-[var(--ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_18px_-10px_rgba(40,18,32,0.3)] backdrop-blur-xl'
                     }`}
                   >
                     <Flag
@@ -462,27 +575,32 @@ export function ProjectsPage() {
         </div>
       </div>
 
-      {/* MOBILE Pop-up Card Modal */}
+      {/* MOBILE Pop-up Card Modal — scroll locked, pops out from & returns to exact tapped flag */}
       {mobileSelected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={mobileSelected.name}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/68 p-4 backdrop-blur-[2px] md:hidden"
-          onClick={() => setMobileSelected(null)}
+        <PopOutOverlay
+          isOpen={mobileOpen}
+          onRequestClose={requestCloseMobileStop}
+          onCloseComplete={finishCloseMobileStop}
+          originEl={mobileOriginEl}
+          originRect={mobileOriginRect}
+          ariaLabel={mobileSelected.name}
+          backdropClassName="bg-[rgba(20,13,18,0.54)] backdrop-blur-[5px] md:hidden"
+          panelClassName="relative"
         >
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setMobileSelected(null)}
-              aria-label="Close project card"
-              className="absolute -right-2 -top-2 z-10 inline-flex h-8 w-8 items-center justify-center border border-[var(--gilt)] bg-[var(--paper)] text-[var(--ink)] shadow-md"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <RoadmapPopupCard stop={mobileSelected} isBlender={isBlender} />
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={requestCloseMobileStop}
+            aria-label="Close project card"
+            className="glass-control absolute -right-2 -top-2 z-10 inline-flex h-8 w-8 items-center justify-center text-[var(--ink)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <RoadmapPopupCard
+            stop={mobileSelected}
+            isBlender={isBlender}
+            disableEntrance
+          />
+        </PopOutOverlay>
       )}
     </section>
   );

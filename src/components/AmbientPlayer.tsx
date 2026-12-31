@@ -1,38 +1,104 @@
-import { Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Music, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface ChamberPiece {
   id: string;
   title: string;
-  subtitle: string;
+  instrument: string;
   tempoMs: number;
+  filterHz: number;
+  oscType: OscillatorType;
+  overtoneType: OscillatorType;
+  overtoneGain: number;
+  attackSec: number;
   progression: number[][];
 }
 
-// Gentle classical-inspired voicings synthesized locally with Web Audio API (no external URLs)
+// Five soft, minimalist classical-inspired studies synthesized locally with Web Audio API
 const CHAMBER_PIECES: ChamberPiece[] = [
   {
     id: 'nocturne-f',
     title: 'Nocturne in F',
-    subtitle: 'Felt Piano · Study I',
-    tempoMs: 1180,
+    instrument: 'Felt Piano',
+    tempoMs: 1220,
+    filterHz: 1120,
+    oscType: 'sine',
+    overtoneType: 'triangle',
+    overtoneGain: 0.14,
+    attackSec: 0.08,
     progression: [
-      [174.61, 220.0, 261.63, 349.23, 440.0], // Fmaj
-      [146.83, 220.0, 261.63, 329.63, 392.0], // Dm7
+      [174.61, 220.0, 261.63, 349.23, 440.0], // Fmaj7
+      [146.83, 220.0, 261.63, 329.63, 392.0], // Dm9
       [196.0, 233.08, 293.66, 349.23, 440.0], // Gm9
-      [130.81, 196.0, 233.08, 293.66, 329.63], // C7
+      [130.81, 196.0, 233.08, 293.66, 329.63], // C9
     ],
   },
   {
     id: 'atelier-d',
     title: 'Atelier Study in D',
-    subtitle: 'Warm Strings · Study II',
-    tempoMs: 1320,
+    instrument: 'Warm Strings',
+    tempoMs: 1460,
+    filterHz: 940,
+    oscType: 'triangle',
+    overtoneType: 'sine',
+    overtoneGain: 0.18,
+    attackSec: 0.28,
     progression: [
       [146.83, 220.0, 293.66, 369.99, 440.0], // Dmaj
       [123.47, 185.0, 246.94, 293.66, 369.99], // Bm7
       [196.0, 246.94, 293.66, 369.99, 493.88], // Gmaj7
       [110.0, 164.81, 220.0, 277.18, 329.63], // A
+    ],
+  },
+  {
+    id: 'moonlight-rain',
+    title: 'Moonlight Rain',
+    instrument: 'Soft Keys',
+    tempoMs: 1340,
+    filterHz: 1260,
+    oscType: 'sine',
+    overtoneType: 'sine',
+    overtoneGain: 0.1,
+    attackSec: 0.12,
+    progression: [
+      [220.0, 261.63, 329.63, 392.0, 493.88], // Am9
+      [174.61, 220.0, 261.63, 329.63, 440.0], // Fmaj7
+      [130.81, 196.0, 246.94, 293.66, 392.0], // Cmaj9
+      [164.81, 196.0, 246.94, 293.66, 392.0], // Em7
+    ],
+  },
+  {
+    id: 'ivory-stillness',
+    title: 'Ivory Stillness',
+    instrument: 'Glass Harp',
+    tempoMs: 1580,
+    filterHz: 1520,
+    oscType: 'sine',
+    overtoneType: 'sine',
+    overtoneGain: 0.22,
+    attackSec: 0.22,
+    progression: [
+      [155.56, 233.08, 293.66, 349.23, 466.16], // Ebmaj9
+      [130.81, 196.0, 233.08, 293.66, 392.0], // Cm9
+      [207.65, 261.63, 311.13, 392.0, 466.16], // Abmaj9
+      [116.54, 174.61, 233.08, 261.63, 349.23], // Bbsus2
+    ],
+  },
+  {
+    id: 'velvet-dusk',
+    title: 'Velvet Dusk',
+    instrument: 'Chamber Cello',
+    tempoMs: 1680,
+    filterHz: 760,
+    oscType: 'triangle',
+    overtoneType: 'sine',
+    overtoneGain: 0.12,
+    attackSec: 0.34,
+    progression: [
+      [98.0, 146.83, 196.0, 233.08, 293.66], // Gm
+      [155.56, 196.0, 233.08, 293.66, 349.23], // Ebmaj9
+      [116.54, 174.61, 233.08, 293.66, 349.23], // Bb
+      [87.31, 130.81, 174.61, 220.0, 261.63], // F
     ],
   },
 ];
@@ -42,10 +108,12 @@ export function AmbientPlayer() {
   const [pieceIndex, setPieceIndex] = useState(0);
   const [volume, setVolume] = useState(0.42);
   const [muted, setMuted] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
+  const filterRef = useRef<BiquadFilterNode | null>(null);
   const timerRef = useRef<number | null>(null);
   const stepRef = useRef(0);
 
@@ -68,50 +136,53 @@ export function AmbientPlayer() {
       const master = ctx.createGain();
       master.gain.value = muted ? 0 : volume * 0.24;
 
-      // Soft warm chamber low-pass filter
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1150;
-      filter.Q.value = 0.6;
+      filter.frequency.value = currentPiece.filterHz;
+      filter.Q.value = 0.65;
 
       master.connect(filter);
       filter.connect(ctx.destination);
 
       audioCtxRef.current = ctx;
       masterGainRef.current = master;
+      filterRef.current = filter;
     }
     return audioCtxRef.current;
-  }, [muted, volume]);
+  }, [muted, volume, currentPiece.filterHz]);
 
-  const playNote = useCallback((ctx: AudioContext, dest: AudioNode, freq: number, duration: number, level: number) => {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const harmonic = ctx.createOscillator();
-    const gain = ctx.createGain();
+  const playNote = useCallback(
+    (ctx: AudioContext, dest: AudioNode, freq: number, duration: number, level: number, piece: ChamberPiece) => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
+      const gain = ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
+      osc.type = piece.oscType;
+      osc.frequency.setValueAtTime(freq, now);
 
-    harmonic.type = 'triangle';
-    harmonic.frequency.setValueAtTime(freq * 2, now);
+      harmonic.type = piece.overtoneType;
+      harmonic.frequency.setValueAtTime(freq * 2, now);
 
-    const harmonicGain = ctx.createGain();
-    harmonicGain.gain.value = 0.14;
+      const harmonicGain = ctx.createGain();
+      harmonicGain.gain.value = piece.overtoneGain;
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(level, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + piece.attackSec);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-    osc.connect(gain);
-    harmonic.connect(harmonicGain);
-    harmonicGain.connect(gain);
-    gain.connect(dest);
+      osc.connect(gain);
+      harmonic.connect(harmonicGain);
+      harmonicGain.connect(gain);
+      gain.connect(dest);
 
-    osc.start(now);
-    harmonic.start(now);
-    osc.stop(now + duration + 0.05);
-    harmonic.stop(now + duration + 0.05);
-  }, []);
+      osc.start(now);
+      harmonic.start(now);
+      osc.stop(now + duration + 0.08);
+      harmonic.stop(now + duration + 0.08);
+    },
+    []
+  );
 
   const startPlayback = useCallback(
     async (piece: ChamberPiece) => {
@@ -119,6 +190,9 @@ export function AmbientPlayer() {
       if (!ctx || !masterGainRef.current) return;
       if (ctx.state === 'suspended') {
         await ctx.resume();
+      }
+      if (filterRef.current) {
+        filterRef.current.frequency.setTargetAtTime(piece.filterHz, ctx.currentTime, 0.25);
       }
       stopScheduler();
 
@@ -129,18 +203,18 @@ export function AmbientPlayer() {
         const chord = piece.progression[chordIdx];
 
         if (arpIdx === 0) {
-          // Warm bass root sustaining through the measure
-          playNote(audioCtxRef.current, masterGainRef.current, chord[0], piece.tempoMs * 0.0042, 0.34);
-          playNote(audioCtxRef.current, masterGainRef.current, chord[1], piece.tempoMs * 0.0036, 0.18);
+          playNote(audioCtxRef.current, masterGainRef.current, chord[0], piece.tempoMs * 0.0044, 0.34, piece);
+          playNote(audioCtxRef.current, masterGainRef.current, chord[1], piece.tempoMs * 0.0038, 0.18, piece);
         }
 
         const melodyFreq = chord[(arpIdx + 1) % chord.length];
         playNote(
           audioCtxRef.current,
           masterGainRef.current,
-          melodyFreq * (arpIdx === 3 ? 1.0 : 1.0),
-          piece.tempoMs * 0.0024,
-          0.2
+          melodyFreq,
+          piece.tempoMs * 0.0026,
+          0.19,
+          piece
         );
 
         stepRef.current += 1;
@@ -169,6 +243,24 @@ export function AmbientPlayer() {
   }, [isPlaying, currentPiece, startPlayback, stopScheduler]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     return () => {
       stopScheduler();
       if (audioCtxRef.current) {
@@ -178,76 +270,133 @@ export function AmbientPlayer() {
     };
   }, [stopScheduler]);
 
-  const handleTogglePlay = () => {
-    setIsPlaying((prev) => !prev);
-  };
-
-  const handleNextPiece = () => {
+  const handleSelectTrack = (index: number) => {
+    if (index === pieceIndex && isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
     stepRef.current = 0;
-    setPieceIndex((prev) => (prev + 1) % CHAMBER_PIECES.length);
+    setPieceIndex(index);
+    setIsPlaying(true);
   };
 
   return (
     <div
-      className="fixed bottom-3 right-3 z-30 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 border border-[var(--hairline)] bg-[var(--paper)]/96 px-2 py-1.5 shadow-[0_14px_30px_-14px_rgba(27,20,17,0.32)] backdrop-blur-sm sm:bottom-4 sm:right-4 sm:px-3 sm:py-2"
+      ref={containerRef}
+      className="fixed bottom-4 right-4 z-40 flex flex-col items-end sm:bottom-5 sm:right-5"
       role="region"
       aria-label="Ambient classical music player"
     >
-      <button
-        type="button"
-        onClick={handleTogglePlay}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
-        aria-label={isPlaying ? 'Pause ambient classical music' : 'Play ambient classical music'}
-      >
-        {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-[1px]" />}
-      </button>
+      {/* Curved Thick-Glass Song Selector Popover */}
+      {menuOpen && (
+        <div
+          className="glass-popup animate-roadmap-pop mb-2.5 w-[248px] rounded-[22px] border-[1.5px] border-white/85 p-3.5"
+          style={{ transformOrigin: 'bottom right' }}
+        >
+          <div className="flex items-center justify-between border-b border-[var(--hairline)]/70 pb-2.5">
+            <span className="font-mono-archival text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--gilt)]">
+              Soft Soundscapes
+            </span>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--band)] hover:text-[var(--ink)]"
+              aria-label="Close music menu"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
 
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        className={`${expanded ? 'flex' : 'hidden sm:flex'} flex-col text-left leading-tight focus:outline-none`}
-        aria-expanded={expanded}
-        title="Toggle audio controls"
-      >
-        <span className="font-editorial text-[14.5px] font-semibold text-[var(--ink)] whitespace-nowrap">
-          {currentPiece.title}
-        </span>
-        <span className="font-mono-archival text-[9.5px] font-medium uppercase tracking-[0.12em] text-[var(--gilt)] whitespace-nowrap">
-          {isPlaying ? 'Playing' : 'Ambient Audio'}
-        </span>
-      </button>
+          <ul className="mt-2 space-y-1">
+            {CHAMBER_PIECES.map((piece, idx) => {
+              const isCurrent = idx === pieceIndex;
+              const isTrackPlaying = isCurrent && isPlaying;
+              return (
+                <li key={piece.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTrack(idx)}
+                    className={`flex w-full items-center justify-between gap-2.5 rounded-[14px] px-3 py-2 text-left transition-colors ${
+                      isCurrent
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-[var(--ink)] hover:bg-[var(--band)]/75'
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-editorial text-[13.5px] font-semibold leading-snug">
+                        {piece.title}
+                      </span>
+                      <span
+                        className={`block font-mono-archival text-[9px] uppercase tracking-[0.12em] ${
+                          isCurrent ? 'text-[var(--gilt-bright)]' : 'text-[var(--muted)]'
+                        }`}
+                      >
+                        {piece.instrument}
+                      </span>
+                    </span>
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+                      {isTrackPlaying ? (
+                        <Pause className="h-3 w-3" />
+                      ) : (
+                        <Play className="h-3 w-3 translate-x-[0.5px]" />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
 
-      {expanded && (
-        <div className="ml-1 flex items-center gap-2 border-l border-[var(--hairline)] pl-2.5">
-          <button
-            type="button"
-            onClick={handleNextPiece}
-            className="inline-flex h-7 w-7 items-center justify-center text-[var(--ink-soft)] transition-colors hover:text-[var(--accent)]"
-            aria-label="Next chamber study"
-            title="Switch piece"
-          >
-            <SkipForward className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setMuted((prev) => !prev)}
-            className="inline-flex h-7 w-7 items-center justify-center text-[var(--ink-soft)] transition-colors hover:text-[var(--accent)]"
-            aria-label={muted ? 'Unmute ambient audio' : 'Mute ambient audio'}
-          >
-            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-          </button>
-          <input
-            type="range"
-            min={0.05}
-            max={1}
-            step={0.05}
-            value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            className="hidden h-1 w-16 cursor-pointer accent-[var(--accent)] sm:block"
-            aria-label="Ambient audio volume"
-          />
+          {/* Minimal Volume Strip */}
+          <div className="mt-3 flex items-center gap-2.5 border-t border-[var(--hairline)]/70 pt-2.5">
+            <button
+              type="button"
+              onClick={() => setMuted((prev) => !prev)}
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-[var(--ink-soft)] transition-colors hover:text-[var(--accent)]"
+              aria-label={muted ? 'Unmute ambient music' : 'Mute ambient music'}
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            </button>
+            <input
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              className="h-1 flex-1 cursor-pointer accent-[var(--accent)]"
+              aria-label="Ambient music volume"
+            />
+          </div>
         </div>
       )}
+
+      {/* Minimalistic Fixed "Music" Capsule Button */}
+      <div className="glass-header flex items-center gap-1 p-1">
+        <button
+          type="button"
+          onClick={() => setIsPlaying((prev) => !prev)}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm transition-colors hover:bg-[var(--accent-hover)]"
+          aria-label={isPlaying ? 'Pause music' : 'Play music'}
+          title={isPlaying ? 'Pause music' : 'Play music'}
+        >
+          {isPlaying ? (
+            <Pause className="h-3.5 w-3.5" />
+          ) : (
+            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-expanded={menuOpen}
+          className="relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold tracking-[0.08em] text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+        >
+          <Music className="h-3.5 w-3.5 text-[var(--gilt)]" />
+          <span>Music</span>
+        </button>
+      </div>
     </div>
   );
 }

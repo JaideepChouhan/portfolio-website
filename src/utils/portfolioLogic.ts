@@ -33,6 +33,7 @@ export interface RepoItem {
     | 'slam'
     | 'grid'
     | 'sketch';
+  image?: string;
   featured?: boolean;
 }
 

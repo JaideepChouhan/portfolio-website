@@ -4,6 +4,11 @@ import sparkHexapodPlate from '../assets/images/spark_hexapod_plate_179861560389
 import lidarPlasterPlate from '../assets/images/lidar_plaster_plate_1798615604680.jpg';
 import blenderArmPlate from '../assets/images/blender_arm_plate_1798615606471.jpg';
 import leatherFolioCover from '../assets/images/leather_folio_cover_1798615606645.jpg';
+import repoVoiceAi from '../assets/images/repo_voice_ai_1798639788153.jpg';
+import repoVioSlam from '../assets/images/repo_vio_slam_1798639786440.jpg';
+import repoEmbeddedPcb from '../assets/images/repo_embedded_pcb_1798639788072.jpg';
+import repoPowerGrid from '../assets/images/repo_power_grid_1798639786666.jpg';
+import repoTurretVision from '../assets/images/repo_turret_vision_1798639787344.jpg';
 import type { RepoItem } from '../utils/portfolioLogic';
 
 export const ASSETS = {
@@ -13,6 +18,23 @@ export const ASSETS = {
   lidarPlasterPlate,
   blenderArmPlate,
   leatherFolioCover,
+  repoVoiceAi,
+  repoVioSlam,
+  repoEmbeddedPcb,
+  repoPowerGrid,
+  repoTurretVision,
+};
+
+export const REPO_IMAGES: Record<NonNullable<RepoItem['visualKey']>, string> = {
+  hexapod: sparkHexapodPlate,
+  voice: repoVoiceAi,
+  lidar: lidarPlasterPlate,
+  arm: blenderArmPlate,
+  circuit: repoEmbeddedPcb,
+  radar: repoTurretVision,
+  slam: repoVioSlam,
+  grid: repoPowerGrid,
+  sketch: atelierDeskHero,
 };
 
 export const PROFILE = {

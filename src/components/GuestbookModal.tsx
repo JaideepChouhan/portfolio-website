@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { auth, db, googleProvider, OWNER_EMAIL } from '../firebase';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrors';
 import { validateGuestbookInput } from '../utils/portfolioLogic';
+import { useBodyScrollLock } from './PopOutOverlay';
 
 interface GuestbookEntry {
   id: string;
@@ -60,6 +61,23 @@ export function GuestbookModal({ isOpen, onClose }: GuestbookModalProps) {
   const [user, setUser] = useState<User | null>(null);
   const [notes, setNotes] = useState<StoredContactNote[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
+  const [rendered, setRendered] = useState(isOpen);
+  const [visible, setVisible] = useState(false);
+
+  useBodyScrollLock(rendered);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRendered(true);
+      const raf = window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setVisible(true));
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+    setVisible(false);
+    const timer = window.setTimeout(() => setRendered(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
 
   const isOwner = Boolean(
     user && user.emailVerified && user.email === OWNER_EMAIL
@@ -201,18 +219,20 @@ export function GuestbookModal({ isOpen, onClose }: GuestbookModalProps) {
     }
   };
 
-  if (!isOpen) return null;
+  if (!rendered) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Visitor Guestbook"
-      className="fixed inset-0 z-50 flex justify-end bg-black/58 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end overscroll-contain bg-[rgba(20,13,18,0.48)] backdrop-blur-[5px] transition-opacity duration-300"
+      style={{ opacity: visible ? 1 : 0 }}
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-xl flex-col border-l border-[var(--hairline)] bg-[var(--paper)] shadow-2xl"
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/85 bg-[rgba(255,252,248,0.68)] shadow-[-20px_0_54px_-18px_rgba(20,13,18,0.42)] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]"
+        style={{ transform: visible ? 'translateX(0)' : 'translateX(100%)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-[var(--hairline)] px-4 py-4 sm:px-8 sm:py-5">

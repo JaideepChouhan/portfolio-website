@@ -30,84 +30,83 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-[var(--canvas)]/96 backdrop-blur-sm">
-      {/* Royal Plum & Ochre hairline crown */}
-      <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--accent)' }} />
-
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3.5 sm:h-16 sm:gap-4 sm:px-5 md:px-10">
-        {/* Zone 1: Upright Royal Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => handleSelect('studio')}
-          className="whitespace-nowrap shrink-0 text-left transition-opacity hover:opacity-80 focus:outline-none"
-          aria-label="Return to studio landing page"
-        >
-          <span className="font-display text-[15px] font-semibold tracking-[0.04em] text-[var(--ink)] sm:text-[18px]">
-            Jaideep <span className="text-[var(--accent)]">Chouhan</span>
-          </span>
-        </button>
-
-        {/* Zone 2: Primary Desktop Navigation */}
-        <nav
-          aria-label="Primary studio rooms"
-          className="hidden items-center gap-7 md:flex"
-        >
-          {NAV_ITEMS.map((item) => {
-            const isActive = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelect(item.id)}
-                className={`relative whitespace-nowrap shrink-0 py-1 text-[13px] tracking-[0.06em] transition-colors ${
-                  isActive
-                    ? 'font-semibold text-[var(--accent)]'
-                    : 'font-medium text-[var(--muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {item.label}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[2px] h-[2px]"
-                    style={{ backgroundColor: 'var(--gilt)' }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Zone 3: Guestbook CTA + Mobile Trigger */}
-        <div className="flex items-center gap-2 shrink-0 sm:gap-2.5">
+    <div className="sticky top-2.5 z-40 mx-auto w-full max-w-[1680px] px-3 sm:top-3.5 sm:px-6 lg:px-8 xl:px-10">
+      <header className="glass-header">
+        <div className="relative z-10 flex h-13 items-center justify-between gap-2 px-4 sm:h-14 sm:gap-4 sm:px-6 md:px-7">
+          {/* Zone 1: Upright Royal Brand Wordmark */}
           <button
             type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onOpenGuestbook();
-            }}
-            className="whitespace-nowrap shrink-0 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-4 sm:text-[11px] sm:tracking-[0.15em]"
+            onClick={() => handleSelect('studio')}
+            className="whitespace-nowrap shrink-0 text-left transition-opacity hover:opacity-80 focus:outline-none"
+            aria-label="Return to studio landing page"
           >
-            Guestbook
+            <span className="font-display text-[14.5px] font-semibold tracking-[0.04em] text-[var(--ink)] sm:text-[17px]">
+              Jaideep <span className="text-[var(--accent)]">Chouhan</span>
+            </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] md:hidden"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
+          {/* Zone 2: Primary Desktop Navigation */}
+          <nav
+            aria-label="Primary studio rooms"
+            className="hidden items-center gap-7 md:flex"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            {NAV_ITEMS.map((item) => {
+              const isActive = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelect(item.id)}
+                  className={`relative whitespace-nowrap shrink-0 py-1 text-[13px] tracking-[0.06em] transition-colors ${
+                    isActive
+                      ? 'font-semibold text-[var(--accent)]'
+                      : 'font-medium text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 -bottom-[2px] h-[2px] rounded-full"
+                      style={{ backgroundColor: 'var(--gilt)' }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Guestbook CTA + Mobile Trigger */}
+          <div className="flex items-center gap-2 shrink-0 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenGuestbook();
+              }}
+              className="whitespace-nowrap shrink-0 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)] shadow-[0_6px_14px_-6px_rgba(76,30,58,0.5)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-4.5 sm:text-[11px] sm:tracking-[0.15em]"
+            >
+              Guestbook
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="glass-control inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink)] transition-colors hover:border-[var(--accent)] md:hidden"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Responsive Mobile Menu Drawer */}
+      {/* Curved Thick-Glass Mobile Navigation Drawer */}
       {mobileOpen && (
         <nav
           aria-label="Mobile studio rooms"
-          className="border-t border-[var(--hairline)] bg-[var(--paper)] px-5 py-4 md:hidden"
+          className="glass-popup mt-2 overflow-hidden rounded-[24px] border-[1.5px] border-white/85 px-5 py-3 md:hidden"
         >
           <div className="flex flex-col divide-y divide-[var(--hairline)]/65">
             {NAV_ITEMS.map((item, idx) => {
@@ -133,6 +132,6 @@ export function Header({
           </div>
         </nav>
       )}
-    </header>
+    </div>
   );
 }

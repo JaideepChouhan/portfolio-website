@@ -1,5 +1,5 @@
 import { ArrowRight, Maximize2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ASSETS,
   EXPERIENCE_SUMMARY,
@@ -9,6 +9,11 @@ import {
   type GalleryPlate,
 } from '../data/portfolioData';
 import type { PageId } from './Header';
+import {
+  PopOutOverlay,
+  snapshotElementRect,
+  type RectSnapshot,
+} from './PopOutOverlay';
 
 interface LandingPageProps {
   onNavigate: (page: PageId) => void;
@@ -20,23 +25,36 @@ export function LandingPage({
   onOpenGuestbook,
 }: LandingPageProps) {
   const [selectedPlate, setSelectedPlate] = useState<GalleryPlate | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [originEl, setOriginEl] = useState<HTMLElement | null>(null);
+  const [originRect, setOriginRect] = useState<RectSnapshot | null>(null);
+  const plateRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  useEffect(() => {
-    if (!selectedPlate) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedPlate(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedPlate]);
+  const openPlate = (plate: GalleryPlate) => {
+    const el = plateRefs.current[plate.id] ?? null;
+    setOriginEl(el);
+    setOriginRect(snapshotElementRect(el));
+    setSelectedPlate(plate);
+    setModalOpen(true);
+  };
+
+  const requestClosePlate = () => {
+    setModalOpen(false);
+  };
+
+  const finishClosePlate = () => {
+    setSelectedPlate(null);
+    setOriginEl(null);
+    setOriginRect(null);
+  };
 
   return (
     <div className="animate-atelier-in">
       {/* Monumental Asymmetric Split Studio Hero */}
-      <section className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-5 sm:pb-16 sm:pt-10 md:px-10 md:pb-24 md:pt-14">
+      <section className="mx-auto max-w-[1680px] px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8 xl:px-10 md:pb-24 md:pt-14">
         <div className="grid grid-cols-1 items-center gap-6 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           {/* Left: Double-Framed Exhibition Portrait */}
-          <figure className="mx-auto w-full max-w-[235px] sm:max-w-[340px] lg:col-span-5 lg:max-w-none">
+          <figure className="mx-auto w-full max-w-[235px] sm:max-w-[340px] lg:col-span-5 lg:max-w-[500px]">
             <div className="mat-frame p-2.5 sm:p-3.5 md:p-4">
               <div className="relative aspect-[3/4] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--band)]">
                 <img
@@ -109,7 +127,7 @@ export function LandingPage({
 
       {/* Rich Full-Bleed Royal Plum Velvet Band: Four Life Acts (no dates) */}
       <section aria-label="Life chapters" className="velvet-band border-y-2 border-[var(--gilt-bright)]/55">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16 md:px-10 md:py-20">
+        <div className="mx-auto max-w-[1680px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 xl:px-10 md:py-20">
           <p className="mb-8 text-center font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.26em] text-[var(--gilt-bright)] sm:mb-10 sm:text-[11px]">
             A Four-Act Studio Journey
           </p>
@@ -117,7 +135,7 @@ export function LandingPage({
             {LIFE_CHAPTERS.map((chapter) => (
               <article
                 key={chapter.index}
-                className="flex flex-col border-t border-[var(--gilt-bright)]/55 pt-5"
+                className="glass-velvet-card flex flex-col p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-1"
               >
                 <span className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--gilt-bright)]">
                   {chapter.index}
@@ -137,7 +155,7 @@ export function LandingPage({
       {/* Interactive Art Gallery Wall */}
       <section
         aria-labelledby="gallery-wall-heading"
-        className="mx-auto max-w-6xl px-4 py-14 sm:px-5 sm:py-20 md:px-10 md:py-24"
+        className="mx-auto max-w-[1680px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8 xl:px-10 md:py-24"
       >
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] pb-6 md:flex-row md:items-end">
           <div>
@@ -160,16 +178,26 @@ export function LandingPage({
           {GALLERY_PLATES.map((plate, index) => {
             const spanClass =
               index === 0 || index === 3 ? 'md:col-span-7' : 'md:col-span-5';
+            const isPopped = selectedPlate?.id === plate.id;
             return (
               <figure key={plate.id} className={`${spanClass} flex`}>
                 <button
                   type="button"
-                  onClick={() => setSelectedPlate(plate)}
+                  onClick={() => openPlate(plate)}
                   className="group flex w-full flex-col text-left focus:outline-none"
                   aria-label={`Inspect ${plate.title}`}
                 >
-                  <div className="mat-frame flex h-full w-full flex-col p-2.5 transition-transform duration-300 group-hover:-translate-y-1 sm:p-3.5 md:p-4">
-                    <div className="relative h-[220px] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--band)] sm:h-[320px] md:h-[340px]">
+                  <div
+                    ref={(el) => {
+                      plateRefs.current[plate.id] = el;
+                    }}
+                    className={`mat-frame flex h-full w-full flex-col p-2.5 transition-all duration-300 sm:p-3.5 md:p-4 ${
+                      isPopped
+                        ? 'scale-[0.985] opacity-15'
+                        : 'group-hover:-translate-y-1'
+                    }`}
+                  >
+                    <div className="relative h-[220px] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--band)] sm:h-[320px] md:h-[380px] xl:h-[420px]">
                       <img
                         src={plate.image}
                         alt={plate.title}
@@ -203,8 +231,8 @@ export function LandingPage({
       </section>
 
       {/* Disciplines & Experience Monograph Ledger */}
-      <section className="border-t border-[var(--hairline)] bg-[var(--paper)]/90">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-5 sm:py-20 md:px-10">
+      <section className="border-t border-white/70 bg-[rgba(255,252,248,0.34)] backdrop-blur-xl">
+        <div className="mx-auto max-w-[1680px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8 xl:px-10">
           <div className="grid grid-cols-1 gap-12 sm:gap-14 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)]">
@@ -273,65 +301,63 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Gallery Plate Lightbox */}
+      {/* Gallery Plate Lightbox — scroll locked, pops out from & returns to exact home card */}
       {selectedPlate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedPlate.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/74 p-3 backdrop-blur-[2px] sm:p-4 md:p-8"
-          onClick={() => setSelectedPlate(null)}
+        <PopOutOverlay
+          isOpen={modalOpen}
+          onRequestClose={requestClosePlate}
+          onCloseComplete={finishClosePlate}
+          originEl={originEl}
+          originRect={originRect}
+          ariaLabel={selectedPlate.title}
+          backdropClassName="bg-[rgba(20,13,18,0.54)] backdrop-blur-[5px]"
+          panelClassName="glass-popup relative grid max-h-[90vh] w-full max-w-5xl grid-cols-1 overflow-y-auto border-2 border-[var(--gilt-bright)]/80 md:grid-cols-12"
         >
-          <div
-            className="relative grid max-h-[92vh] w-full max-w-5xl grid-cols-1 overflow-y-auto border-2 border-[var(--gilt-bright)]/75 bg-[var(--paper)] shadow-2xl md:grid-cols-12"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            onClick={requestClosePlate}
+            className="glass-control absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center text-[var(--ink)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+            aria-label="Close plate viewer"
           >
-            <button
-              type="button"
-              onClick={() => setSelectedPlate(null)}
-              className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-              aria-label="Close plate viewer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <X className="h-4 w-4" />
+          </button>
 
-            <div className="flex items-center justify-center bg-[var(--band)] p-4 sm:p-5 md:col-span-7 md:p-8">
-              <img
-                src={selectedPlate.image}
-                alt={selectedPlate.title}
-                referrerPolicy="no-referrer"
-                className="max-h-[45vh] w-full object-contain shadow-sm sm:max-h-[65vh]"
-              />
-            </div>
-
-            <div className="flex flex-col justify-center p-5 sm:p-7 md:col-span-5 md:p-10">
-              <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--gilt)]">
-                {selectedPlate.accession}
-              </p>
-              <h3 className="mt-2.5 font-display text-2xl font-semibold leading-snug text-[var(--ink)] sm:mt-3 sm:text-[26px]">
-                {selectedPlate.title}
-              </h3>
-              <p className="mt-5 text-sm leading-relaxed text-[var(--ink-soft)]">
-                {selectedPlate.curatorNote}
-              </p>
-
-              <dl className="mt-7 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-xs">
-                <div className="py-3">
-                  <dt className="font-mono-archival font-medium uppercase tracking-[0.14em] text-[var(--gilt)]">
-                    Medium
-                  </dt>
-                  <dd className="mt-1 text-[var(--ink-soft)]">{selectedPlate.medium}</dd>
-                </div>
-                <div className="py-3">
-                  <dt className="font-mono-archival font-medium uppercase tracking-[0.14em] text-[var(--gilt)]">
-                    Scale / Result
-                  </dt>
-                  <dd className="mt-1 text-[var(--ink-soft)]">{selectedPlate.dimensions}</dd>
-                </div>
-              </dl>
-            </div>
+          <div className="flex items-center justify-center bg-[var(--band)]/75 p-4 sm:p-5 md:col-span-7 md:p-8">
+            <img
+              src={selectedPlate.image}
+              alt={selectedPlate.title}
+              referrerPolicy="no-referrer"
+              className="max-h-[45vh] w-full object-contain shadow-sm sm:max-h-[65vh]"
+            />
           </div>
-        </div>
+
+          <div className="flex flex-col justify-center bg-[rgba(255,252,248,0.62)] p-5 backdrop-blur-md sm:p-7 md:col-span-5 md:p-10">
+            <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--gilt)]">
+              {selectedPlate.accession}
+            </p>
+            <h3 className="mt-2.5 font-display text-2xl font-semibold leading-snug text-[var(--ink)] sm:mt-3 sm:text-[26px]">
+              {selectedPlate.title}
+            </h3>
+            <p className="mt-5 text-sm leading-relaxed text-[var(--ink-soft)]">
+              {selectedPlate.curatorNote}
+            </p>
+
+            <dl className="mt-7 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-xs">
+              <div className="py-3">
+                <dt className="font-mono-archival font-medium uppercase tracking-[0.14em] text-[var(--gilt)]">
+                  Medium
+                </dt>
+                <dd className="mt-1 text-[var(--ink-soft)]">{selectedPlate.medium}</dd>
+              </div>
+              <div className="py-3">
+                <dt className="font-mono-archival font-medium uppercase tracking-[0.14em] text-[var(--gilt)]">
+                  Scale / Result
+                </dt>
+                <dd className="mt-1 text-[var(--ink-soft)]">{selectedPlate.dimensions}</dd>
+              </div>
+            </dl>
+          </div>
+        </PopOutOverlay>
       )}
     </div>
   );

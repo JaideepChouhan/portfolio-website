@@ -50,7 +50,7 @@ export default function App() {
 
         {/* Clean Royal Plum & Ochre Archival Footer */}
         <footer className="border-t border-[var(--hairline)] bg-[var(--band)]/75 pb-20 pt-10 md:pb-12 md:pt-12">
-          <div className="mx-auto max-w-6xl px-4 sm:px-5 md:px-10">
+          <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8 xl:px-10">
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
                 <p className="font-display text-lg font-semibold tracking-[0.04em] text-[var(--ink)] sm:text-xl">

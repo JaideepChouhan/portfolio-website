@@ -99,6 +99,7 @@ export function GitHubPage() {
               updatedAt: r.updated_at,
               category,
               visualKey: matched?.visualKey ?? inferVisualKey(r.name, category),
+              image: matched?.image,
               featured: matched?.featured ?? false,
             };
           });
@@ -145,7 +146,7 @@ export function GitHubPage() {
   );
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 animate-atelier-in sm:px-5 sm:pb-24 sm:pt-12 md:px-10 md:pt-16">
+    <section className="mx-auto max-w-[1680px] px-4 pb-20 pt-8 animate-atelier-in sm:px-6 sm:pb-24 sm:pt-12 lg:px-8 xl:px-10 md:pt-16">
       <div className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] pb-6 sm:gap-6 sm:pb-8 md:flex-row md:items-end">
         <div>
           <p className="font-mono-archival text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)]">
@@ -155,7 +156,7 @@ export function GitHubPage() {
             Public <span className="text-[var(--accent)]">GitHub</span> Archive
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ink-soft)]">
-            Open-source repositories laid out like library index cards—pairing <span className="royal-mark">drafting studies</span> with concise engineering summaries.
+            Open-source repositories presented like exhibition cards—pairing <span className="royal-mark">studio plates</span> with concise engineering summaries.
           </p>
         </div>
 
@@ -223,7 +224,7 @@ export function GitHubPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((repo) => {
             const category = categorizeRepo(repo);
             return (
@@ -232,11 +233,12 @@ export function GitHubPage() {
                 href={repo.htmlUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex h-full flex-col parchment-sheet transition-all duration-300 hover:-translate-y-1 hover:border-[var(--gilt)] hover:shadow-[0_20px_38px_-22px_rgba(27,20,17,0.34)]"
+                className="group flex h-full flex-col parchment-sheet transition-all duration-300 hover:-translate-y-1.5"
               >
                 <RepoPlateArt
                   visualKey={repo.visualKey ?? inferVisualKey(repo.name, category)}
                   label={repo.name}
+                  image={repo.image}
                 />
 
                 <div className="flex flex-1 flex-col p-5">

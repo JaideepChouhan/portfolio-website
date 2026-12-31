@@ -12,6 +12,11 @@ import {
 } from '../data/portfolioData';
 import { computeBookSpreadState } from '../utils/portfolioLogic';
 import { MobileCertificateBook } from './MobileCertificateBook';
+import {
+  PopOutOverlay,
+  snapshotElementRect,
+  type RectSnapshot,
+} from './PopOutOverlay';
 
 // Build 4 physical double-sided sheets (front = right page, back = left page after turning right-to-left)
 // Spread 0: Closed leather cover (right)
@@ -68,7 +73,7 @@ function CertificateFace({
 }: {
   plate: CertificatePlate;
   side: 'left' | 'right';
-  onInspect: (p: CertificatePlate) => void;
+  onInspect: (p: CertificatePlate, sourceEl: HTMLElement | null) => void;
 }) {
   return (
     <div
@@ -111,7 +116,8 @@ function CertificateFace({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onInspect(plate);
+              const faceEl = e.currentTarget.closest('.book-face') as HTMLElement | null;
+              onInspect(plate, faceEl ?? e.currentTarget);
             }}
             className="inline-flex shrink-0 items-center gap-1 font-mono-archival text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--accent)] hover:underline sm:text-[10.5px]"
           >
@@ -135,7 +141,27 @@ export function CertificatesPage() {
 
   const [activeSpread, setActiveSpread] = useState(0);
   const [zoomPlate, setZoomPlate] = useState<CertificatePlate | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomOriginEl, setZoomOriginEl] = useState<HTMLElement | null>(null);
+  const [zoomOriginRect, setZoomOriginRect] = useState<RectSnapshot | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  const openZoomPlate = useCallback((plate: CertificatePlate, sourceEl: HTMLElement | null) => {
+    setZoomOriginEl(sourceEl);
+    setZoomOriginRect(snapshotElementRect(sourceEl));
+    setZoomPlate(plate);
+    setZoomOpen(true);
+  }, []);
+
+  const requestCloseZoom = useCallback(() => {
+    setZoomOpen(false);
+  }, []);
+
+  const finishCloseZoom = useCallback(() => {
+    setZoomPlate(null);
+    setZoomOriginEl(null);
+    setZoomOriginRect(null);
+  }, []);
 
   const sheetCount = SHEETS.length;
 
@@ -221,15 +247,6 @@ export function CertificatesPage() {
     };
   }, [sheetCount, reducedMotion]);
 
-  useEffect(() => {
-    if (!zoomPlate) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomPlate(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [zoomPlate]);
-
   const jumpToSpread = useCallback((spreadIndex: number) => {
     const clamped = Math.min(sheetCount, Math.max(0, spreadIndex));
     const el = stageRef.current;
@@ -244,7 +261,7 @@ export function CertificatesPage() {
   return (
     <section className="animate-atelier-in">
       {/* Minimal Monograph Header (no redundant scroll instructions) */}
-      <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-5 md:px-10 md:pt-5">
+      <div className="mx-auto max-w-[1680px] px-4 pt-4 sm:px-6 lg:px-8 xl:px-10 md:pt-5">
         <div className="flex items-end justify-between border-b border-[var(--hairline)] pb-2.5">
           <div>
             <p className="font-mono-archival text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)]">
@@ -259,7 +276,7 @@ export function CertificatesPage() {
 
       {/* Dedicated Larger Single-Page Bound Folio for Phones */}
       <div className="overflow-x-clip md:hidden">
-        <MobileCertificateBook onInspect={setZoomPlate} />
+        <MobileCertificateBook onInspect={openZoomPlate} />
       </div>
 
       {/* High-Sensitivity Scroll Stage for Enlarged Two-Page Desktop Book */}
@@ -268,9 +285,9 @@ export function CertificatesPage() {
         className="relative hidden md:block"
         style={{ height: `${(sheetCount + 1) * 76}vh`, minHeight: `${(sheetCount + 1) * 520}px` }}
       >
-        <div className="sticky top-16 flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center py-2">
+        <div className="sticky top-[74px] flex min-h-[calc(100vh-4.625rem)] flex-col items-center justify-center py-2">
           {/* Quiet Spread Counter & Margin Arrows */}
-          <div className="mb-2.5 flex w-full max-w-[1080px] items-center justify-between gap-4 px-6 lg:px-10">
+          <div className="mb-2.5 flex w-full max-w-[1260px] items-center justify-between gap-4 px-6 lg:px-10">
             <div className="flex items-baseline gap-3">
               <span className="font-display text-lg font-semibold text-[var(--ink)] tabular-nums">
                 {String(activeSpread + 1).padStart(2, '0')} / {String(sheetCount + 1).padStart(2, '0')}
@@ -285,7 +302,7 @@ export function CertificatesPage() {
                 type="button"
                 onClick={() => jumpToSpread(activeSpread - 1)}
                 disabled={activeSpread === 0}
-                className="inline-flex h-8 w-8 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
+                className="glass-control inline-flex h-8 w-8 items-center justify-center text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Turn page back"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -294,7 +311,7 @@ export function CertificatesPage() {
                 type="button"
                 onClick={() => jumpToSpread(activeSpread + 1)}
                 disabled={activeSpread === sheetCount}
-                className="inline-flex h-8 w-8 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
+                className="glass-control inline-flex h-8 w-8 items-center justify-center text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Turn page forward"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -303,10 +320,10 @@ export function CertificatesPage() {
           </div>
 
           {/* Enlarged Open Book Desk Frame */}
-          <div className="w-full max-w-[1080px] px-6 lg:px-10">
-            <div className="relative mx-auto rounded-[2px] border border-[var(--hairline)] bg-[var(--desk)] p-3.5 shadow-[0_34px_72px_-32px_rgba(20,13,18,0.48)] lg:p-4">
+          <div className="w-full max-w-[1260px] px-6 lg:px-10">
+            <div className="glass-panel relative mx-auto rounded-[2px] p-3.5 lg:p-4">
               {/* Leather Hardcover Backing Board */}
-              <div className="book-stage relative mx-auto aspect-[3/2] max-h-[505px] w-full">
+              <div className="book-stage relative mx-auto aspect-[3/2] max-h-[540px] w-full">
                 {/* Hardcover outer casing */}
                 <div
                   aria-hidden="true"
@@ -458,7 +475,7 @@ export function CertificatesPage() {
                         <CertificateFace
                           plate={sheet.front.plate}
                           side="right"
-                          onInspect={setZoomPlate}
+                          onInspect={openZoomPlate}
                         />
                       )}
 
@@ -478,7 +495,7 @@ export function CertificatesPage() {
                         <CertificateFace
                           plate={sheet.back.plate}
                           side="left"
-                          onInspect={setZoomPlate}
+                          onInspect={openZoomPlate}
                         />
                       ) : (
                         <div className="flex h-full w-full flex-col justify-between bg-[var(--paper)] book-gutter-left p-5 sm:p-7">
@@ -498,7 +515,7 @@ export function CertificatesPage() {
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setZoomPlate(p);
+                                      openZoomPlate(p, e.currentTarget);
                                     }}
                                     className="truncate text-left font-editorial text-[15px] font-medium text-[var(--ink)] hover:text-[var(--accent)]"
                                   >
@@ -554,53 +571,51 @@ export function CertificatesPage() {
         </div>
       </div>
 
-      {/* Full-Sheet Zoom Modal (no years) */}
+      {/* Full-Sheet Zoom Modal — scroll locked, pops out from & returns to exact certificate page */}
       {zoomPlate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={zoomPlate.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/74 p-4 backdrop-blur-[2px] md:p-8"
-          onClick={() => setZoomPlate(null)}
+        <PopOutOverlay
+          isOpen={zoomOpen}
+          onRequestClose={requestCloseZoom}
+          onCloseComplete={finishCloseZoom}
+          originEl={zoomOriginEl}
+          originRect={zoomOriginRect}
+          ariaLabel={zoomPlate.title}
+          backdropClassName="bg-[rgba(20,13,18,0.54)] backdrop-blur-[5px]"
+          panelClassName="glass-popup relative w-full max-w-2xl border-[3px] border-[var(--gilt-bright)]/85 p-3"
         >
-          <div
-            className="relative w-full max-w-2xl border-[3px] border-[var(--gilt-bright)]/80 bg-[var(--paper)] p-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            onClick={requestCloseZoom}
+            className="glass-control absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center text-[var(--ink)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+            aria-label="Close certificate view"
           >
-            <button
-              type="button"
-              onClick={() => setZoomPlate(null)}
-              className="absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-              aria-label="Close certificate view"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <X className="h-4 w-4" />
+          </button>
 
-            <div className="border border-[var(--hairline)] p-6 text-center sm:p-12">
-              <p className="font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)] sm:text-[11px]">
-                {zoomPlate.plateNumber}
-              </p>
-              <p className="mt-2 font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.16em] text-[var(--accent)] sm:text-[11px]">
-                {zoomPlate.category}
-              </p>
-              <h2 className="mt-4 font-display text-2xl font-semibold leading-snug text-[var(--ink)] sm:mt-5 sm:text-3xl">
-                {zoomPlate.title}
-              </h2>
-              <p className="mt-2.5 font-editorial text-lg font-semibold text-[var(--gilt)] sm:mt-3 sm:text-xl">
-                {zoomPlate.issuer}
-              </p>
-              <div className="ornament-rule mx-auto my-5 max-w-[160px] text-xs text-[var(--gilt)] sm:my-6">
-                ✦
-              </div>
-              <p className="mx-auto max-w-lg text-[14px] leading-[1.82] text-[var(--ink-soft)]">
-                {zoomPlate.detail}
-              </p>
-              <p className="mt-6 border-t border-[var(--hairline)] pt-3.5 text-xs text-[var(--muted)] sm:mt-8 sm:pt-4">
-                {zoomPlate.credentialNote}
-              </p>
+          <div className="border border-[var(--hairline)] p-6 text-center sm:p-12">
+            <p className="font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.22em] text-[var(--gilt)] sm:text-[11px]">
+              {zoomPlate.plateNumber}
+            </p>
+            <p className="mt-2 font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.16em] text-[var(--accent)] sm:text-[11px]">
+              {zoomPlate.category}
+            </p>
+            <h2 className="mt-4 font-display text-2xl font-semibold leading-snug text-[var(--ink)] sm:mt-5 sm:text-3xl">
+              {zoomPlate.title}
+            </h2>
+            <p className="mt-2.5 font-editorial text-lg font-semibold text-[var(--gilt)] sm:mt-3 sm:text-xl">
+              {zoomPlate.issuer}
+            </p>
+            <div className="ornament-rule mx-auto my-5 max-w-[160px] text-xs text-[var(--gilt)] sm:my-6">
+              ✦
             </div>
+            <p className="mx-auto max-w-lg text-[14px] leading-[1.82] text-[var(--ink-soft)]">
+              {zoomPlate.detail}
+            </p>
+            <p className="mt-6 border-t border-[var(--hairline)] pt-3.5 text-xs text-[var(--muted)] sm:mt-8 sm:pt-4">
+              {zoomPlate.credentialNote}
+            </p>
           </div>
-        </div>
+        </PopOutOverlay>
       )}
     </section>
   );

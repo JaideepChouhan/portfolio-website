@@ -27,7 +27,7 @@ const MOBILE_LEAVES: MobileLeaf[] = [
 ];
 
 interface MobileCertificateBookProps {
-  onInspect: (plate: CertificatePlate) => void;
+  onInspect: (plate: CertificatePlate, sourceEl: HTMLElement | null) => void;
 }
 
 export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps) {
@@ -166,7 +166,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
         minHeight: `${(turnCount + 1) * 390}px`,
       }}
     >
-      <div className="sticky top-14 flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-start px-3.5 pb-16 pt-4">
+      <div className="sticky top-[68px] flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-start px-3.5 pb-16 pt-4">
         {/* Quiet Leaf Counter */}
         <div className="mb-3 flex w-full max-w-[360px] items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2.5">
@@ -183,7 +183,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
               type="button"
               onClick={() => jumpToLeaf(activeIndex - 1)}
               disabled={activeIndex === 0}
-              className="inline-flex h-8 w-8 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
+              className="glass-control inline-flex h-8 w-8 items-center justify-center text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="Previous certificate page"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
               type="button"
               onClick={() => jumpToLeaf(activeIndex + 1)}
               disabled={activeIndex === turnCount}
-              className="inline-flex h-8 w-8 items-center justify-center border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
+              className="glass-control inline-flex h-8 w-8 items-center justify-center text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="Next certificate page"
             >
               <ChevronRight className="h-4 w-4" />
@@ -201,7 +201,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
         </div>
 
         {/* Enlarged Full-Width Single-Page Leather Folio Frame */}
-        <div className="relative w-full max-w-[360px] border border-[var(--hairline)] bg-[var(--desk)] p-2.5 shadow-[0_24px_50px_-24px_rgba(20,13,18,0.46)]">
+        <div className="glass-panel relative w-full max-w-[360px] p-2.5">
           <div className="book-stage relative mx-auto aspect-[3/4] max-h-[60svh] w-full">
             {/* Hardcover Leather Outer Backing */}
             <div
@@ -237,7 +237,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
                     >
                       <button
                         type="button"
-                        onClick={() => onInspect(p)}
+                        onClick={(e) => onInspect(p, e.currentTarget)}
                         className="w-full truncate text-left font-editorial text-[14.5px] font-medium text-[var(--ink)] hover:text-[var(--accent)]"
                       >
                         <span className="mr-2 font-mono-archival text-[10px] font-medium text-[var(--gilt)]">
@@ -355,7 +355,7 @@ export function MobileCertificateBook({ onInspect }: MobileCertificateBookProps)
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onInspect(leaf.plate);
+                              onInspect(leaf.plate, e.currentTarget.closest('.book-face') as HTMLElement | null ?? e.currentTarget);
                             }}
                             className="inline-flex shrink-0 items-center gap-1 font-mono-archival text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]"
                           >
