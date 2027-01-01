@@ -552,15 +552,36 @@
 }
 
 .intro-portrait-mat {
-  border: 1px solid rgba(15, 23, 42, 0.15);
+  border: 1px solid rgba(15, 23, 42, 0.22);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.86) 0%,
-    rgba(241, 245, 249, 0.72) 100%
+    #fbfcfd 0%,
+    #f3f6f9 58%,
+    #ebeef2 100%
   );
   box-shadow:
-    0 20px 42px -24px rgba(15, 23, 42, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    0 24px 48px -26px rgba(15, 23, 42, 0.22),
+    0 6px 14px -8px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+}
+
+.museum-mat-aperture {
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background:
+    radial-gradient(ellipse 72% 76% at 50% 62%, rgba(15, 23, 42, 0.075) 0%, rgba(15, 23, 42, 0.025) 56%, rgba(15, 23, 42, 0) 100%),
+    linear-gradient(180deg, #eff2f6 0%, #e7ecf1 65%, #dfe6ed 100%);
+  box-shadow:
+    inset 0 1px 4px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.museum-mat-notch {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border-color: rgba(65, 105, 134, 0.62);
 }
 
 @media (prefers-reduced-motion: reduce) {

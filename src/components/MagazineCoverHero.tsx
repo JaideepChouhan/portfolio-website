@@ -257,15 +257,16 @@ export function MagazineCoverHero({
         return;
       }
 
-      // Active pixel window: fades smoothly from hero IMG (0.10..0.20) → scatters & reassembles → fades into Intro IMG (0.86..0.95)
+      // Single-motion window: pixels peel smoothly off hero IMG (0.08..0.16), travel across the canvas,
+      // and dissolve straight away as they land while the crisp HD portrait resolves simultaneously (0.56..0.78)
       const fadeIn = easeOutCubic(seg(p, 0.08, 0.16));
-      const fadeOut = 1 - easeInOutCubic(seg(p, 0.88, 0.96));
+      const fadeOut = 1 - easeInOutCubic(seg(p, 0.56, 0.78));
       const layerOpacity = fadeIn * fadeOut;
 
       diffCtx.clearRect(0, 0, plan.stageW, plan.stageH);
       if (layerOpacity <= 0.005) return;
 
-      const diffProgress = seg(p, 0.12, 0.90);
+      const diffProgress = seg(p, 0.12, 0.78);
       const { particles, cols, rows } = sampled;
 
       for (let i = 0; i < particles.length; i++) {
@@ -391,16 +392,16 @@ export function MagazineCoverHero({
 
       drawPixelDiffusion(p);
 
-      // 6. Rectangular mat backdrop settles gently behind reassembling pixels
-      const matT = easeInOutCubic(seg(p, 0.58, 0.90));
+      // 6. Architectural double-line museum mat settles cleanly as incoming pixels converge
+      const matT = easeInOutCubic(seg(p, 0.44, 0.74));
       if (introPortraitMatRef.current) {
         introPortraitMatRef.current.style.opacity = matT.toFixed(3);
-        introPortraitMatRef.current.style.transform = `scale(${lerp(0.95, 1, matT).toFixed(4)})`;
+        introPortraitMatRef.current.style.transform = `scale(${lerp(0.96, 1, matT).toFixed(4)})`;
       }
 
-      // Crisp high-res Introduction portrait cross-dissolves seamlessly on top as pixels finish locking in
+      // Crisp full-resolution portrait resolves simultaneously in one motion — zero blurry hold!
       if (introPortraitImgWrapRef.current) {
-        const settledImgOpacity = easeInOutCubic(seg(p, 0.85, 0.96));
+        const settledImgOpacity = easeOutCubic(seg(p, 0.52, 0.74));
         introPortraitImgWrapRef.current.style.opacity = settledImgOpacity.toFixed(3);
       }
 
@@ -482,24 +483,25 @@ export function MagazineCoverHero({
         h: heroH,
       };
 
-      // Exact transform-independent destination portrait box inside the framed Introduction mat
+      // Exact transform-independent destination portrait box inside the inner museum mat aperture (12px bevel + 1px border)
       const slotRectRaw = slotEl?.getBoundingClientRect();
-      const destSlotW = slotRectRaw?.width || 270;
-      const destSlotH = slotRectRaw?.height || 280;
-      const destSlotX = slotRectRaw ? slotRectRaw.left - stageRect.left : stageW * 0.12;
-      const destSlotY = slotRectRaw ? slotRectRaw.top - stageRect.top : stageH * 0.12;
+      const matInset = 13;
+      const destSlotW = Math.max(120, (slotRectRaw?.width || 276) - matInset * 2);
+      const destSlotH = Math.max(140, (slotRectRaw?.height || 306) - matInset * 2);
+      const destSlotX = (slotRectRaw ? slotRectRaw.left - stageRect.left : stageW * 0.12) + matInset;
+      const destSlotY = (slotRectRaw ? slotRectRaw.top - stageRect.top : stageH * 0.12) + matInset;
 
       const destAspect =
         introImgEl && introImgEl.naturalWidth > 0
           ? introImgEl.naturalWidth / introImgEl.naturalHeight
           : heroAspect;
-      const destH = destSlotH * 0.85;
+      const destH = destSlotH * 0.90;
       const destW = Math.min(destSlotW, destH * destAspect);
       const actualDestH = destW / Math.max(0.01, destAspect);
 
       const portraitDest: RectBox = {
         x: destSlotX + (destSlotW - destW) / 2,
-        y: destSlotY + destSlotH - 2 - actualDestH,
+        y: destSlotY + destSlotH - actualDestH,
         w: destW,
         h: actualDestH,
       };
@@ -752,25 +754,37 @@ export function MagazineCoverHero({
                 <div className="col-span-4 flex justify-center xl:col-span-4">
                   <div
                     ref={introPortraitSlotRef}
-                    className="relative h-[clamp(230px,33svh,315px)] w-[clamp(230px,20vw,300px)] max-w-full"
+                    className="relative h-[clamp(245px,35svh,330px)] w-[clamp(220px,19vw,284px)] max-w-full"
                   >
+                    {/* Classic Architectural Double-Line Museum Mat with Corner Notches */}
                     <div
                       ref={introPortraitMatRef}
                       aria-hidden="true"
                       className="intro-portrait-mat absolute inset-0 opacity-0 will-change-transform"
                     >
-                      <span className="absolute -top-5 left-0 font-mono-archival text-[9.5px] uppercase tracking-[0.2em] text-[var(--muted)]">
-                        Portrait · Studio
-                      </span>
-                      <span className="absolute -top-5 right-0 font-mono-archival text-[9.5px] uppercase tracking-[0.18em] text-[var(--muted)]/80">
-                        Jaipur
-                      </span>
+                      {/* Inner recessed cool alabaster aperture */}
+                      <div className="museum-mat-aperture absolute inset-[12px]" />
+
+                      {/* Four fine drafting corner notches cradling the inner aperture */}
+                      <span className="museum-mat-notch left-[7px] top-[7px] border-l border-t" />
+                      <span className="museum-mat-notch right-[7px] top-[7px] border-r border-t" />
+                      <span className="museum-mat-notch bottom-[7px] left-[7px] border-b border-l" />
+                      <span className="museum-mat-notch bottom-[7px] right-[7px] border-b border-r" />
+
+                      {/* Whisper-light grounded contact rule inside bottom edge of aperture */}
+                      <span className="pointer-events-none absolute inset-x-[13px] bottom-[13px] h-px bg-[var(--ink)]/12" />
+
+                      {/* Restrained archival caption seated cleanly beneath outer bottom rule */}
+                      <div className="absolute inset-x-0 -bottom-5.5 flex items-center justify-between font-mono-archival text-[9.5px] uppercase tracking-[0.2em] text-[var(--muted)]">
+                        <span>Portrait · Studio</span>
+                        <span className="text-[var(--muted)]/80">Jaipur</span>
+                      </div>
                     </div>
 
-                    {/* Exact high-resolution portrait locked to the pixel-reassembly destination */}
+                    {/* Exact high-resolution portrait locked to the inner museum mat aperture */}
                     <div
                       ref={introPortraitImgWrapRef}
-                      className="pointer-events-none absolute inset-x-0 bottom-[2px] flex h-[85%] items-end justify-center opacity-0 will-change-[opacity]"
+                      className="pointer-events-none absolute inset-[13px] flex items-end justify-center overflow-hidden opacity-0 will-change-[opacity]"
                     >
                       <img
                         ref={introPortraitImgRef}
@@ -778,7 +792,7 @@ export function MagazineCoverHero({
                         alt="Jaideep Chouhan framed studio portrait"
                         referrerPolicy="no-referrer"
                         draggable={false}
-                        className="block h-full w-auto max-w-full select-none object-contain object-bottom contrast-[1.06] saturate-[0.98]"
+                        className="block h-[90%] w-auto max-w-full select-none object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_10px_20px_rgba(15,23,42,0.12))]"
                       />
                     </div>
                   </div>
@@ -1116,13 +1130,24 @@ export function MagazineCoverHero({
           <div className="mx-auto max-w-[1440px]">
             <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center md:gap-10">
               <div className="hidden lg:col-span-3 lg:block">
-                <div className="intro-portrait-mat mx-auto flex aspect-[4/5] max-w-[240px] items-end justify-center overflow-hidden px-3 pt-6">
-                  <img
-                    src={ASSETS.studioPortrait}
-                    alt="Jaideep Chouhan studio portrait"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-auto object-contain object-bottom contrast-[1.06] saturate-[0.98]"
-                  />
+                <div className="intro-portrait-mat relative mx-auto aspect-[4/5] max-w-[248px]">
+                  <div className="museum-mat-aperture absolute inset-[12px]" />
+                  <span className="museum-mat-notch left-[7px] top-[7px] border-l border-t" />
+                  <span className="museum-mat-notch right-[7px] top-[7px] border-r border-t" />
+                  <span className="museum-mat-notch bottom-[7px] left-[7px] border-b border-l" />
+                  <span className="museum-mat-notch bottom-[7px] right-[7px] border-b border-r" />
+                  <div className="absolute inset-[13px] flex items-end justify-center overflow-hidden">
+                    <img
+                      src={ASSETS.studioPortrait}
+                      alt="Jaideep Chouhan studio portrait"
+                      referrerPolicy="no-referrer"
+                      className="h-[90%] w-auto object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_10px_20px_rgba(15,23,42,0.12))]"
+                    />
+                  </div>
+                  <div className="absolute inset-x-0 -bottom-5.5 flex items-center justify-between font-mono-archival text-[9.5px] uppercase tracking-[0.2em] text-[var(--muted)]">
+                    <span>Portrait · Studio</span>
+                    <span className="text-[var(--muted)]/80">Jaipur</span>
+                  </div>
                 </div>
               </div>
 
