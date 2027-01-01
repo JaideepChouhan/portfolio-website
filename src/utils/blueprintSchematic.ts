@@ -160,86 +160,123 @@ export function buildBlueprintGraph(width: number, height: number): BlueprintGra
     addTrace('m_r2', 'm_b2', 'v-first', false);
     addTrace('m_c1', 'm_b2', 'mid-z', false);
   } else {
-    // Full desktop architectural schematic framing the headline and bridging into the portrait plate
-    // Upper bus rail (sweeping gracefully above the title and feeding the portrait)
-    addNode('u0', 0.03, 0.08, 'anchor');
-    addNode('u1', 0.18, 0.08, 'junction');
-    addNode('u2', 0.36, 0.12, 'via');
-    addNode('u3', 0.49, 0.12, 'junction');
-    addNode('u4', 0.62, 0.07, 'via');
-    addNode('u5', 0.82, 0.07, 'anchor');
-    addNode('u6', 0.96, 0.14, 'anchor');
+    // Balanced full-bleed desktop circuit spanning left wing, center portrait corridor, and right wing
+    // Top bus rail running evenly across the full hero width
+    addNode('u0', 0.025, 0.09, 'anchor');
+    addNode('u1', 0.14, 0.09, 'junction');
+    addNode('u2', 0.27, 0.13, 'via');
+    addNode('u3', 0.41, 0.09, 'junction');
+    addNode('u4', 0.56, 0.09, 'via');
+    addNode('u5', 0.71, 0.13, 'junction');
+    addNode('u6', 0.85, 0.09, 'via');
+    addNode('u7', 0.975, 0.09, 'anchor');
 
-    // Left perimeter engineering feeder
-    addNode('l1', 0.03, 0.28, 'via');
-    addNode('l2', 0.06, 0.48, 'junction');
-    addNode('l3', 0.04, 0.72, 'via');
-    addNode('l4', 0.08, 0.90, 'anchor');
+    // Left outer wing & feeder bus
+    addNode('l0', 0.025, 0.30, 'via');
+    addNode('l1', 0.055, 0.50, 'junction');
+    addNode('l2', 0.03, 0.73, 'via');
+    addNode('l3', 0.06, 0.91, 'anchor');
+    addNode('lm1', 0.17, 0.28, 'via');
+    addNode('lm2', 0.22, 0.44, 'junction');
+    addNode('lm3', 0.16, 0.64, 'anchor');
+    addNode('lm4', 0.24, 0.81, 'junction');
 
-    // Central schematic corridor bridging the hero text column into the midnight-slate plate
-    addNode('c0', 0.31, 0.26, 'via');
-    addNode('c1', 0.44, 0.26, 'junction');
-    addNode('c2', 0.54, 0.21, 'anchor');
-    addNode('c3', 0.47, 0.41, 'junction');
-    addNode('c4', 0.57, 0.41, 'via');
-    addNode('c5', 0.43, 0.59, 'junction');
-    addNode('c6', 0.53, 0.64, 'anchor');
-    addNode('c7', 0.48, 0.80, 'junction');
-    addNode('c8', 0.57, 0.86, 'anchor');
+    // Center corridor weaving cleanly behind masthead & portrait
+    addNode('c0', 0.34, 0.25, 'via');
+    addNode('c1', 0.46, 0.25, 'junction');
+    addNode('c2', 0.61, 0.25, 'junction');
+    addNode('c3', 0.37, 0.46, 'junction');
+    addNode('c4', 0.50, 0.42, 'via');
+    addNode('c5', 0.63, 0.47, 'junction');
+    addNode('c6', 0.41, 0.69, 'via');
+    addNode('c7', 0.59, 0.69, 'via');
+    addNode('c8', 0.49, 0.86, 'anchor');
 
-    // Lower return bus under the coordinates row
-    addNode('b1', 0.19, 0.82, 'junction');
-    addNode('b2', 0.33, 0.88, 'via');
-    addNode('b3', 0.25, 0.94, 'anchor');
+    // Right outer wing & feeder bus (mirroring left balance with slight architectural asymmetry)
+    addNode('rm1', 0.81, 0.27, 'via');
+    addNode('rm2', 0.77, 0.46, 'junction');
+    addNode('rm3', 0.84, 0.66, 'anchor');
+    addNode('rm4', 0.75, 0.83, 'junction');
+    addNode('r0', 0.975, 0.31, 'via');
+    addNode('r1', 0.945, 0.52, 'junction');
+    addNode('r2', 0.97, 0.74, 'via');
+    addNode('r3', 0.94, 0.91, 'anchor');
 
-    // Subtle right outer flank framing the portrait stage
-    addNode('r1', 0.96, 0.38, 'via');
-    addNode('r2', 0.94, 0.66, 'junction');
-    addNode('r3', 0.96, 0.89, 'anchor');
+    // Lower return rail tying left, center, and right wings cohesively
+    addNode('b1', 0.35, 0.88, 'via');
+    addNode('b2', 0.64, 0.88, 'via');
 
     // Upper horizontal & chamfered bus links
     addTrace('u0', 'u1', 'h-first', true);
-    addTrace('u1', 'u2', 'mid-z', true);
-    addTrace('u2', 'u3', 'h-first', true);
-    addTrace('u3', 'u4', 'mid-z', true);
-    addTrace('u4', 'u5', 'h-first', false);
-    addTrace('u5', 'u6', 'h-first', false);
+    addTrace('u1', 'u2', 'mid-z', false);
+    addTrace('u2', 'u3', 'mid-z', true);
+    addTrace('u3', 'u4', 'h-first', true);
+    addTrace('u4', 'u5', 'mid-z', true);
+    addTrace('u5', 'u6', 'mid-z', false);
+    addTrace('u6', 'u7', 'h-first', true);
 
-    // Left vertical feeders
-    addTrace('u0', 'l1', 'v-first', false);
+    // Left outer feeders & internal cross-links
+    addTrace('u0', 'l0', 'v-first', false);
+    addTrace('l0', 'l1', 'v-first', true);
     addTrace('l1', 'l2', 'v-first', false);
-    addTrace('l2', 'l3', 'v-first', true);
-    addTrace('l3', 'l4', 'v-first', false);
+    addTrace('l2', 'l3', 'v-first', false);
+    addTrace('u1', 'lm1', 'v-first', true);
+    addTrace('l0', 'lm1', 'h-first', false);
+    addTrace('lm1', 'lm2', 'mid-z', false);
+    addTrace('l1', 'lm2', 'h-first', true);
+    addTrace('lm2', 'lm3', 'v-first', false);
+    addTrace('l2', 'lm3', 'mid-z', true);
+    addTrace('lm3', 'lm4', 'mid-z', false);
+    addTrace('l3', 'lm4', 'h-first', true);
 
-    // Upper-center branch toward portrait top edge
-    addTrace('u1', 'c0', 'v-first', false);
+    // Left-to-center bridge
     addTrace('u2', 'c0', 'v-first', false);
-    addTrace('c0', 'c1', 'h-first', false);
-    addTrace('u3', 'c1', 'v-first', true);
-    addTrace('c1', 'c2', 'mid-z', true);
-    addTrace('u4', 'c2', 'v-first', false);
+    addTrace('lm1', 'c0', 'h-first', false);
+    addTrace('lm2', 'c3', 'mid-z', true);
+    addTrace('lm4', 'b1', 'mid-z', true);
 
-    // Central active bus feeding straight toward the portrait's chamfered edge
-    addTrace('c1', 'c3', 'v-first', true);
-    addTrace('c3', 'c4', 'h-first', true);
-    addTrace('c3', 'c5', 'v-first', false);
-    addTrace('c5', 'c6', 'mid-z', true);
-    addTrace('c4', 'c6', 'v-first', false);
-
-    // Lower return corridor bridging coordinates to portrait base
+    // Center corridor traces
+    addTrace('c0', 'c1', 'h-first', true);
+    addTrace('u3', 'c1', 'v-first', false);
+    addTrace('u4', 'c2', 'v-first', true);
+    addTrace('c1', 'c2', 'h-first', false);
+    addTrace('c1', 'c3', 'v-first', false);
+    addTrace('c1', 'c4', 'mid-z', true);
+    addTrace('c2', 'c4', 'mid-z', false);
+    addTrace('c2', 'c5', 'v-first', true);
+    addTrace('c3', 'c4', 'h-first', false);
+    addTrace('c4', 'c5', 'h-first', false);
+    addTrace('c3', 'c6', 'v-first', true);
     addTrace('c5', 'c7', 'v-first', true);
+    addTrace('c6', 'c7', 'h-first', false);
+    addTrace('c6', 'c8', 'mid-z', false);
     addTrace('c7', 'c8', 'mid-z', true);
-    addTrace('l4', 'b1', 'mid-z', false);
-    addTrace('b1', 'c7', 'mid-z', true);
-    addTrace('b1', 'b2', 'h-first', false);
-    addTrace('b2', 'c8', 'h-first', false);
-    addTrace('l4', 'b3', 'h-first', false);
-    addTrace('b3', 'b2', 'mid-z', false);
 
-    // Quiet right edge vertical rail
-    addTrace('u6', 'r1', 'v-first', false);
-    addTrace('r1', 'r2', 'v-first', true);
+    // Center-to-right bridge
+    addTrace('u5', 'rm1', 'v-first', false);
+    addTrace('c2', 'rm1', 'h-first', false);
+    addTrace('c5', 'rm2', 'mid-z', true);
+    addTrace('b2', 'rm4', 'mid-z', true);
+
+    // Right outer feeders & internal cross-links
+    addTrace('u6', 'rm1', 'v-first', true);
+    addTrace('u7', 'r0', 'v-first', false);
+    addTrace('r0', 'rm1', 'h-first', false);
+    addTrace('r0', 'r1', 'v-first', true);
+    addTrace('r1', 'r2', 'v-first', false);
     addTrace('r2', 'r3', 'v-first', false);
+    addTrace('rm1', 'rm2', 'mid-z', false);
+    addTrace('r1', 'rm2', 'h-first', true);
+    addTrace('rm2', 'rm3', 'v-first', false);
+    addTrace('r2', 'rm3', 'mid-z', true);
+    addTrace('rm3', 'rm4', 'mid-z', false);
+    addTrace('r3', 'rm4', 'h-first', true);
+
+    // Bottom rail connecting left, center & right
+    addTrace('b1', 'c8', 'h-first', true);
+    addTrace('c8', 'b2', 'h-first', false);
+    addTrace('c6', 'b1', 'v-first', false);
+    addTrace('c7', 'b2', 'v-first', false);
   }
 
   return { width: w, height: h, nodes, traces, nodeMap, traceMap };

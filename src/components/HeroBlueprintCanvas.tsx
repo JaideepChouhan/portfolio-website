@@ -31,20 +31,23 @@ interface NodePing {
 
 interface HeroBlueprintCanvasProps {
   hostRef: RefObject<HTMLElement | null>;
+  active?: boolean;
 }
 
-const MAX_PULSES = 20;
-const MAX_PINGS = 18;
-const TARGET_AMBIENT = 5;
-const BURST_COOLDOWN_MS = 100;
-const TRIGGER_RADIUS_PX = 195;
+const MAX_PULSES = 24;
+const MAX_PINGS = 22;
+const TARGET_AMBIENT = 7;
+const BURST_COOLDOWN_MS = 95;
+const TRIGGER_RADIUS_PX = 205;
 
 // Muted steel-blue engineering trace accent palette
 const STEEL_BLUE_RGB = '65, 105, 134';
 const STEEL_TIP_RGB = '42, 79, 107';
 
-export function HeroBlueprintCanvas({ hostRef }: HeroBlueprintCanvasProps) {
+export function HeroBlueprintCanvas({ hostRef, active = true }: HeroBlueprintCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -134,14 +137,13 @@ export function HeroBlueprintCanvas({ hostRef }: HeroBlueprintCanvasProps) {
     };
 
     const drawLegibilityFade = (targetCtx: CanvasRenderingContext2D, w: number, h: number) => {
-      // Soft matte attenuation behind headline & CTA copy so foreground typography remains crisp
-      const isCompact = w < 640;
-      const cx = isCompact ? w * 0.46 : w * 0.22;
-      const cy = isCompact ? h * 0.26 : h * 0.43;
-      const rx = isCompact ? w * 0.66 : Math.min(440, w * 0.32);
-      const grad = targetCtx.createRadialGradient(cx, cy, rx * 0.14, cx, cy, rx);
-      grad.addColorStop(0, isCompact ? 'rgba(243, 244, 246, 0.84)' : 'rgba(243, 244, 246, 0.72)');
-      grad.addColorStop(0.58, isCompact ? 'rgba(243, 244, 246, 0.38)' : 'rgba(243, 244, 246, 0.28)');
+      // Keep full-width hero circuit crisp and balanced edge-to-edge; only whisper-soft fade on narrow mobile eyebrow
+      if (w >= 640) return;
+      const cx = w * 0.5;
+      const cy = h * 0.14;
+      const rx = w * 0.56;
+      const grad = targetCtx.createRadialGradient(cx, cy, rx * 0.08, cx, cy, rx);
+      grad.addColorStop(0, 'rgba(243, 244, 246, 0.42)');
       grad.addColorStop(1, 'rgba(243, 244, 246, 0)');
       targetCtx.fillStyle = grad;
       targetCtx.fillRect(0, 0, w, h);
@@ -327,7 +329,7 @@ export function HeroBlueprintCanvas({ hostRef }: HeroBlueprintCanvasProps) {
     };
 
     const tick = (now: number) => {
-      if (reducedMotion || !isVisible || !isPageActive) {
+      if (reducedMotion || !isVisible || !isPageActive || !activeRef.current) {
         rafId = 0;
         return;
       }
@@ -386,21 +388,21 @@ export function HeroBlueprintCanvas({ hostRef }: HeroBlueprintCanvasProps) {
         drawPing(ping);
       }
 
-      // Soften gently behind left headline/CTA text block
+      // Whisper-light mobile eyebrow softening only (desktop remains edge-to-edge crisp)
       ctx.drawImage(fadeCanvas, 0, 0, graph.width, graph.height);
 
       rafId = requestAnimationFrame(tick);
     };
 
     const ensureLoop = () => {
-      if (!reducedMotion && isVisible && isPageActive && rafId === 0) {
+      if (!reducedMotion && isVisible && isPageActive && activeRef.current && rafId === 0) {
         lastTime = 0;
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (reducedMotion || e.pointerType === 'touch') return;
+      if (reducedMotion || !activeRef.current || e.pointerType === 'touch') return;
       const now = performance.now();
       if (now - lastBurstAt < BURST_COOLDOWN_MS) return;
 
@@ -480,7 +482,7 @@ export function HeroBlueprintCanvas({ hostRef }: HeroBlueprintCanvasProps) {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       host.removeEventListener('pointermove', handlePointerMove);
     };
-  }, [hostRef]);
+  }, [hostRef, active]);
 
   return (
     <canvas

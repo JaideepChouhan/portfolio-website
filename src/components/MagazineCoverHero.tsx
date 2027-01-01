@@ -7,6 +7,12 @@ import {
   PROFILE,
   type GalleryPlate,
 } from '../data/portfolioData';
+import {
+  buildPixelParticlesFromRGBA,
+  evaluateParticleState,
+  type PortraitPixel,
+  type RectBox,
+} from '../utils/portraitDiffusion';
 import type { PageId } from './Header';
 import { HeroBlueprintCanvas } from './HeroBlueprintCanvas';
 
@@ -20,12 +26,9 @@ interface ExhibitionPairing {
   chapterIndex: number;
   shortLabel: string;
   tiltDeg: number;
-  /** Timing window within normalized scroll progress [0, 1] */
   startAt: number;
   endAt: number;
-  /** Subtle perpendicular flight arc (px) */
   arcY: number;
-  /** Parametric cover position ratios inside the sticky desktop stage */
   src: {
     anchorX: 'left' | 'right';
     offsetXPct: number;
@@ -97,18 +100,11 @@ const EXHIBITION_PAIRINGS: ExhibitionPairing[] = [
   },
 ];
 
-interface BoxRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 interface FlightPlan {
   stageW: number;
   stageH: number;
-  portraitSrc: BoxRect;
-  portraitDest: BoxRect;
+  portraitSrc: RectBox;
+  portraitDest: RectBox;
   plates: {
     baseW: number;
     baseH: number;
@@ -120,6 +116,14 @@ interface FlightPlan {
     destScale: number;
   }[];
 }
+
+interface SampledPortraitData {
+  particles: PortraitPixel[];
+  cols: number;
+  rows: number;
+}
+
+const PIXEL_SAMPLE_COLS = 50;
 
 function clamp01(v: number): number {
   return v <= 0 ? 0 : v >= 1 ? 1 : v;
@@ -152,16 +156,26 @@ export function MagazineCoverHero({
   const mistRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
+  const nameLockupRef = useRef<HTMLDivElement>(null);
   const topWordRef = useRef<HTMLDivElement>(null);
+  const topEchoRef = useRef<HTMLDivElement>(null);
   const lowerWordBackRef = useRef<HTMLDivElement>(null);
+  const lowerEchoRef = useRef<HTMLDivElement>(null);
   const lowerWordFrontRef = useRef<HTMLDivElement>(null);
+  const bracketLeftRef = useRef<HTMLSpanElement>(null);
+  const bracketRightRef = useRef<HTMLSpanElement>(null);
+  const nameRuleRef = useRef<HTMLDivElement>(null);
   const flankLeftRef = useRef<HTMLDivElement>(null);
   const flankRightRef = useRef<HTMLDivElement>(null);
 
-  const portraitMoverRef = useRef<HTMLDivElement>(null);
-  const portraitImgRef = useRef<HTMLImageElement>(null);
+  const heroPortraitWrapRef = useRef<HTMLDivElement>(null);
+  const heroPortraitImgRef = useRef<HTMLImageElement>(null);
+  const diffusionCanvasRef = useRef<HTMLCanvasElement>(null);
+
   const introPortraitSlotRef = useRef<HTMLDivElement>(null);
   const introPortraitMatRef = useRef<HTMLDivElement>(null);
+  const introPortraitImgWrapRef = useRef<HTMLDivElement>(null);
+  const introPortraitImgRef = useRef<HTMLImageElement>(null);
   const introCopyRef = useRef<HTMLDivElement>(null);
   const introHeadingRuleRef = useRef<HTMLDivElement>(null);
 
@@ -171,9 +185,12 @@ export function MagazineCoverHero({
   const chapterTextRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const flightRef = useRef<FlightPlan | null>(null);
+  const sampledRef = useRef<SampledPortraitData | null>(null);
   const progressRef = useRef(0);
+  const lastCircuitActiveRef = useRef(true);
 
   const [isReducedMotion, setIsReducedMotion] = useState(false);
+  const [circuitActive, setCircuitActive] = useState(true);
 
   const pairedItems = useMemo(() => {
     return EXHIBITION_PAIRINGS.map((pairing) => {
@@ -196,28 +213,112 @@ export function MagazineCoverHero({
 
     const sectionEl = desktopSectionRef.current;
     const stageEl = stageRef.current;
-    if (!sectionEl || !stageEl) return;
+    const diffCanvas = diffusionCanvasRef.current;
+    if (!sectionEl || !stageEl || !diffCanvas) return;
+
+    const diffCtx = diffCanvas.getContext('2d');
+    if (!diffCtx) return;
 
     let rafId = 0;
+
+    const samplePortraitPixels = (img: HTMLImageElement) => {
+      if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
+      if (sampledRef.current) return;
+
+      const aspect = img.naturalHeight / img.naturalWidth;
+      const cols = PIXEL_SAMPLE_COLS;
+      const rows = Math.max(24, Math.round(cols * aspect));
+
+      const sampler = document.createElement('canvas');
+      sampler.width = cols;
+      sampler.height = rows;
+      const sCtx = sampler.getContext('2d');
+      if (!sCtx) return;
+
+      sCtx.clearRect(0, 0, cols, rows);
+      sCtx.drawImage(img, 0, 0, cols, rows);
+      try {
+        const rgba = sCtx.getImageData(0, 0, cols, rows).data;
+        sampledRef.current = buildPixelParticlesFromRGBA(rgba, cols, rows, {
+          alphaThreshold: 145,
+          seed: 20270101,
+        });
+      } catch {
+        // Fallback silently if image sampling is blocked
+        sampledRef.current = null;
+      }
+    };
+
+    const drawPixelDiffusion = (p: number) => {
+      const plan = flightRef.current;
+      const sampled = sampledRef.current;
+      if (!plan || !sampled) {
+        diffCtx.clearRect(0, 0, plan?.stageW ?? 1440, plan?.stageH ?? 830);
+        return;
+      }
+
+      // Active pixel window: fades smoothly from hero IMG (0.10..0.20) → scatters & reassembles → fades into Intro IMG (0.86..0.95)
+      const fadeIn = easeOutCubic(seg(p, 0.08, 0.16));
+      const fadeOut = 1 - easeInOutCubic(seg(p, 0.88, 0.96));
+      const layerOpacity = fadeIn * fadeOut;
+
+      diffCtx.clearRect(0, 0, plan.stageW, plan.stageH);
+      if (layerOpacity <= 0.005) return;
+
+      const diffProgress = seg(p, 0.12, 0.90);
+      const { particles, cols, rows } = sampled;
+
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        const frame = evaluateParticleState(
+          pt,
+          diffProgress,
+          plan.portraitSrc,
+          plan.portraitDest,
+          cols,
+          rows,
+          plan.stageW,
+          plan.stageH,
+        );
+        const a = frame.alpha * layerOpacity;
+        if (a <= 0.02 || frame.size <= 0.4) continue;
+
+        const half = frame.size * 0.5;
+        diffCtx.globalAlpha = a;
+        diffCtx.fillStyle = pt.color;
+        diffCtx.fillRect(
+          Math.round(frame.x - half),
+          Math.round(frame.y - half),
+          Math.ceil(frame.size),
+          Math.ceil(frame.size),
+        );
+      }
+      diffCtx.globalAlpha = 1;
+    };
 
     const applyProgress = (p: number) => {
       progressRef.current = p;
       const plan = flightRef.current;
 
-      // 1. Blueprint schematic softly recedes so Introduction typography reads effortlessly
+      // 1. Full-hero interactive circuit fades completely to 0 before the Introduction settles
       if (blueprintWrapRef.current) {
-        const bpFade = 1 - easeInOutCubic(seg(p, 0.18, 0.84)) * 0.82;
+        const bpFade = 1 - easeInOutCubic(seg(p, 0.20, 0.72));
         blueprintWrapRef.current.style.opacity = bpFade.toFixed(3);
       }
+      const nextCircuitActive = p < 0.75;
+      if (nextCircuitActive !== lastCircuitActiveRef.current) {
+        lastCircuitActiveRef.current = nextCircuitActive;
+        setCircuitActive(nextCircuitActive);
+      }
 
-      // 2. Radial cyclorama mist lifts cleanly as portrait enters its crisp studio mat
+      // 2. Radial cyclorama mist lifts cleanly as portrait diffuses away from hero floor
       if (mistRef.current) {
-        const mistFade = 1 - easeOutCubic(seg(p, 0.22, 0.72));
+        const mistFade = 1 - easeOutCubic(seg(p, 0.12, 0.56));
         mistRef.current.style.opacity = mistFade.toFixed(3);
       }
 
       // 3. Cover metadata, scroll cue & lower action anchors part quietly
-      const metaFade = 1 - easeOutCubic(seg(p, 0.0, 0.28));
+      const metaFade = 1 - easeOutCubic(seg(p, 0.0, 0.26));
       const metaLift = easeOutCubic(seg(p, 0.0, 0.34)) * 26;
       if (eyebrowRef.current) {
         eyebrowRef.current.style.opacity = metaFade.toFixed(3);
@@ -239,68 +340,84 @@ export function MagazineCoverHero({
         flankRightRef.current.style.pointerEvents = p > 0.22 ? 'none' : 'auto';
       }
 
-      // 4. Giant masthead parting like sliding gallery doors
-      const topT = easeInOutCubic(seg(p, 0.0, 0.44));
+      // 4. Unified tight stacked name lockup unlocking like precision registration plates on scroll
+      const nameT = easeInOutCubic(seg(p, 0.0, 0.42));
+      const echoT = easeInOutCubic(seg(p, 0.0, 0.36));
+
       if (topWordRef.current) {
-        topWordRef.current.style.opacity = (1 - topT).toFixed(3);
-        topWordRef.current.style.transform = `translate3d(0, ${(-topT * 62).toFixed(1)}px, 0) scale(${(1 - topT * 0.055).toFixed(4)})`;
+        topWordRef.current.style.opacity = (1 - nameT).toFixed(3);
+        topWordRef.current.style.transform = `translate3d(${(-nameT * 74).toFixed(1)}px, ${(-nameT * 36).toFixed(1)}px, 0)`;
+      }
+      if (topEchoRef.current) {
+        topEchoRef.current.style.opacity = (1 - echoT).toFixed(3);
+        topEchoRef.current.style.transform = `translate3d(${(5 + echoT * 88).toFixed(1)}px, ${(4 - echoT * 26).toFixed(1)}px, 0)`;
       }
 
-      const backT = easeInOutCubic(seg(p, 0.0, 0.46));
       if (lowerWordBackRef.current) {
-        lowerWordBackRef.current.style.opacity = (1 - backT).toFixed(3);
-        lowerWordBackRef.current.style.transform = `translate3d(${(-backT * 115).toFixed(1)}px, ${(backT * 18).toFixed(1)}px, 0)`;
+        lowerWordBackRef.current.style.opacity = (1 - nameT).toFixed(3);
+        lowerWordBackRef.current.style.transform = `translate3d(${(nameT * 78).toFixed(1)}px, ${(-nameT * 18).toFixed(1)}px, 0)`;
+      }
+      if (lowerEchoRef.current) {
+        lowerEchoRef.current.style.opacity = (1 - echoT).toFixed(3);
+        lowerEchoRef.current.style.transform = `translate3d(${(-5 - echoT * 92).toFixed(1)}px, ${(5 - echoT * 10).toFixed(1)}px, 0)`;
       }
 
-      const frontT = easeInOutCubic(seg(p, 0.0, 0.4));
       if (lowerWordFrontRef.current) {
-        lowerWordFrontRef.current.style.opacity = (1 - frontT).toFixed(3);
-        lowerWordFrontRef.current.style.transform = `translate3d(${(frontT * 115).toFixed(1)}px, ${(-frontT * 14).toFixed(1)}px, 0)`;
+        lowerWordFrontRef.current.style.opacity = (1 - easeInOutCubic(seg(p, 0.0, 0.34))).toFixed(3);
+        lowerWordFrontRef.current.style.transform = `translate3d(${(nameT * 78).toFixed(1)}px, ${(-nameT * 18).toFixed(1)}px, 0)`;
       }
 
-      // 5. Cutout portrait glides from center-floor cover anchor into left-column Intro mat
-      if (plan && portraitMoverRef.current) {
-        const pt = easeInOutCubic(seg(p, 0.08, 0.84));
-        const baseH = plan.portraitSrc.h;
-        const srcCenterX = plan.portraitSrc.x + plan.portraitSrc.w / 2;
-        const srcBottomY = plan.portraitSrc.y + plan.portraitSrc.h;
-
-        // Generous museum headroom and side breathing room inside the rectangular mat frame
-        const destScale = (plan.portraitDest.h * 0.85) / Math.max(1, baseH);
-        const destCenterX = plan.portraitDest.x + plan.portraitDest.w / 2;
-        const destBottomY = plan.portraitDest.y + plan.portraitDest.h - 2;
-
-        const curScale = lerp(1, destScale, pt);
-        const curCenterX = lerp(srcCenterX, destCenterX, pt);
-        const curBottomY = lerp(srcBottomY, destBottomY, pt);
-
-        const tx = curCenterX - plan.stageW / 2;
-        const ty = curBottomY - plan.stageH;
-
-        portraitMoverRef.current.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${curScale.toFixed(4)})`;
+      if (bracketLeftRef.current) {
+        bracketLeftRef.current.style.opacity = (1 - nameT).toFixed(3);
+        bracketLeftRef.current.style.transform = `translate3d(${(-nameT * 46).toFixed(1)}px, 0, 0)`;
+      }
+      if (bracketRightRef.current) {
+        bracketRightRef.current.style.opacity = (1 - nameT).toFixed(3);
+        bracketRightRef.current.style.transform = `translate3d(${(nameT * 46).toFixed(1)}px, 0, 0)`;
+      }
+      if (nameRuleRef.current) {
+        nameRuleRef.current.style.opacity = (1 - echoT).toFixed(3);
+        nameRuleRef.current.style.transform = `scaleX(${(1 + echoT * 0.5).toFixed(3)})`;
       }
 
-      // 6. Rectangular mat backdrop settles gently behind landed portrait
-      const matT = easeInOutCubic(seg(p, 0.5, 0.9));
+      // 5. Dual-hand-off Portrait: solid hero IMG → matte square pixel diffusion → solid framed Intro IMG
+      if (heroPortraitWrapRef.current) {
+        const heroImgOpacity = sampledRef.current
+          ? 1 - easeOutCubic(seg(p, 0.11, 0.21))
+          : 1 - easeOutCubic(seg(p, 0.18, 0.55));
+        heroPortraitWrapRef.current.style.opacity = heroImgOpacity.toFixed(3);
+        heroPortraitWrapRef.current.style.transform = `translate3d(0, 0, 0) scale(${(1 + seg(p, 0, 0.2) * 0.025).toFixed(4)})`;
+      }
+
+      drawPixelDiffusion(p);
+
+      // 6. Rectangular mat backdrop settles gently behind reassembling pixels
+      const matT = easeInOutCubic(seg(p, 0.58, 0.90));
       if (introPortraitMatRef.current) {
         introPortraitMatRef.current.style.opacity = matT.toFixed(3);
         introPortraitMatRef.current.style.transform = `scale(${lerp(0.95, 1, matT).toFixed(4)})`;
       }
 
+      // Crisp high-res Introduction portrait cross-dissolves seamlessly on top as pixels finish locking in
+      if (introPortraitImgWrapRef.current) {
+        const settledImgOpacity = easeInOutCubic(seg(p, 0.85, 0.96));
+        introPortraitImgWrapRef.current.style.opacity = settledImgOpacity.toFixed(3);
+      }
+
       // 7. Editorial Introduction copy & filmstrip divider rule fade cleanly into view
-      const copyT = easeOutCubic(seg(p, 0.54, 0.92));
+      const copyT = easeOutCubic(seg(p, 0.56, 0.92));
       if (introCopyRef.current) {
         introCopyRef.current.style.opacity = copyT.toFixed(3);
         introCopyRef.current.style.transform = `translate3d(0, ${((1 - copyT) * 24).toFixed(1)}px, 0)`;
         introCopyRef.current.style.pointerEvents = p > 0.65 ? 'auto' : 'none';
       }
 
-      const ruleT = easeOutCubic(seg(p, 0.58, 0.92));
+      const ruleT = easeOutCubic(seg(p, 0.60, 0.92));
       if (introHeadingRuleRef.current) {
         introHeadingRuleRef.current.style.opacity = ruleT.toFixed(3);
       }
 
-      // 8. Four archival exhibition prints peel off flanks, un-tilt, and lock into 4-Act filmstrip
+      // 8. Four archival exhibition prints glide alongside pixel diffusion into the 4-Act filmstrip
       if (plan) {
         EXHIBITION_PAIRINGS.forEach((pair, idx) => {
           const mover = plateMoverRefs.current[idx];
@@ -317,14 +434,12 @@ export function MagazineCoverHero({
           mover.style.height = `${pPlan.baseH.toFixed(1)}px`;
           mover.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
 
-          // Subtle accession caption under tilted hero print dissolves cleanly as Act caption arrives
           const capEl = plateCoverCaptionRefs.current[idx];
           if (capEl) {
             const capFade = 1 - easeOutCubic(seg(p, pair.startAt + 0.08, pair.endAt - 0.16));
             capEl.style.opacity = capFade.toFixed(3);
           }
 
-          // Paired Act I–IV text locks in neatly below the landed filmstrip print
           const textEl = chapterTextRefs.current[idx];
           if (textEl) {
             const txtStart = 0.64 + idx * 0.05;
@@ -343,28 +458,50 @@ export function MagazineCoverHero({
 
       const stageW = stageRect.width;
       const stageH = stageRect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      const portraitSlotEl = introPortraitSlotRef.current;
-      const portraitImgEl = portraitImgRef.current;
+      diffCanvas.width = Math.round(stageW * dpr);
+      diffCanvas.height = Math.round(stageH * dpr);
+      diffCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const slotRectRaw = portraitSlotEl?.getBoundingClientRect();
-      const portraitDest: BoxRect = slotRectRaw
-        ? {
-            x: slotRectRaw.left - stageRect.left,
-            y: slotRectRaw.top - stageRect.top,
-            w: slotRectRaw.width,
-            h: slotRectRaw.height,
-          }
-        : { x: stageW * 0.12, y: stageH * 0.12, w: 220, h: 280 };
+      const heroImgEl = heroPortraitImgRef.current;
+      const introImgEl = introPortraitImgRef.current;
+      const slotEl = introPortraitSlotRef.current;
 
-      const imgH = portraitImgEl?.offsetHeight || Math.min(620, Math.max(460, stageH * 0.72));
-      const imgW = portraitImgEl?.offsetWidth || imgH * 0.74;
+      // Exact transform-independent source portrait box centered flush at bottom of stage
+      const heroH = heroImgEl?.offsetHeight || Math.min(640, Math.max(470, stageH * 0.7));
+      const heroAspect =
+        heroImgEl && heroImgEl.naturalWidth > 0
+          ? heroImgEl.naturalWidth / heroImgEl.naturalHeight
+          : 0.74;
+      const heroW = heroImgEl?.offsetWidth || heroH * heroAspect;
+      const portraitSrc: RectBox = {
+        x: (stageW - heroW) / 2,
+        y: stageH - heroH,
+        w: heroW,
+        h: heroH,
+      };
 
-      const portraitSrc: BoxRect = {
-        x: (stageW - imgW) / 2,
-        y: stageH - imgH,
-        w: imgW,
-        h: imgH,
+      // Exact transform-independent destination portrait box inside the framed Introduction mat
+      const slotRectRaw = slotEl?.getBoundingClientRect();
+      const destSlotW = slotRectRaw?.width || 270;
+      const destSlotH = slotRectRaw?.height || 280;
+      const destSlotX = slotRectRaw ? slotRectRaw.left - stageRect.left : stageW * 0.12;
+      const destSlotY = slotRectRaw ? slotRectRaw.top - stageRect.top : stageH * 0.12;
+
+      const destAspect =
+        introImgEl && introImgEl.naturalWidth > 0
+          ? introImgEl.naturalWidth / introImgEl.naturalHeight
+          : heroAspect;
+      const destH = destSlotH * 0.85;
+      const destW = Math.min(destSlotW, destH * destAspect);
+      const actualDestH = destW / Math.max(0.01, destAspect);
+
+      const portraitDest: RectBox = {
+        x: destSlotX + (destSlotW - destW) / 2,
+        y: destSlotY + destSlotH - 2 - actualDestH,
+        w: destW,
+        h: actualDestH,
       };
 
       const plates = EXHIBITION_PAIRINGS.map((pair, idx) => {
@@ -382,14 +519,12 @@ export function MagazineCoverHero({
         const srcX = pair.src.anchorX === 'left' ? padEdge : stageW - padEdge - srcW;
         const srcY = Math.max(44, Math.min(stageH - srcH - 96, stageH * pair.src.topPct));
 
-        // Render at the larger width so scaling down preserves crisp photography without blur
         const baseW = Math.max(srcW, destW);
         const baseH = baseW * (destH / Math.max(1, destW));
 
         const srcScale = srcW / Math.max(1, baseW);
         const destScale = destW / Math.max(1, baseW);
 
-        // transform-origin is top-left (0 0) for exact box math around center
         const srcCenterX = srcX + srcW / 2;
         const srcCenterY = srcY + srcH / 2;
         const destCenterX = destX + destW / 2;
@@ -420,7 +555,6 @@ export function MagazineCoverHero({
       const rect = sectionEl.getBoundingClientRect();
       const stageRect = stageEl.getBoundingClientRect();
       const runway = Math.max(1, rect.height - stageRect.height);
-      // Starts smoothly from 0 at top of page (sticky offset ≈ 70px below header)
       const stickyOffset = parseFloat(getComputedStyle(stageEl).top) || 70;
       const scrolled = stickyOffset - rect.top;
       return clamp01(scrolled / runway);
@@ -443,16 +577,20 @@ export function MagazineCoverHero({
     });
     ro.observe(stageEl);
 
-    const imgEl = portraitImgRef.current;
+    const imgEl = heroPortraitImgRef.current;
     const handleImgLoad = () => {
+      if (imgEl) samplePortraitPixels(imgEl);
       measureFlight();
       applyProgress(readProgress());
     };
-    if (imgEl && !imgEl.complete) {
-      imgEl.addEventListener('load', handleImgLoad);
+    if (imgEl) {
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        samplePortraitPixels(imgEl);
+      } else {
+        imgEl.addEventListener('load', handleImgLoad);
+      }
     }
 
-    // Initial synchronous measure + paint so first frame is exact
     measureFlight();
     applyProgress(readProgress());
 
@@ -470,23 +608,23 @@ export function MagazineCoverHero({
 
   return (
     <>
-      {/* ─── DESKTOP: UNIFIED STICKY SCROLL THEATER (Hero ↔ Introduction & 4-Act Filmstrip) ─── */}
+      {/* ─── DESKTOP: UNIFIED STICKY SCROLL THEATER (Full-Hero Circuit + Pixel Diffusion ↔ Intro) ─── */}
       {!isReducedMotion && (
         <section
           ref={desktopSectionRef}
           aria-label="Studio Hero and Introduction Exhibition"
-          className="relative hidden border-b border-[var(--hairline)] lg:block lg:h-[212svh]"
+          className="relative hidden border-b border-[var(--hairline)] lg:block lg:h-[228svh]"
         >
           <div
             ref={stageRef}
-            className="sticky top-[70px] h-[calc(100svh-70px)] min-h-[600px] w-full overflow-hidden bg-[var(--canvas)]/72"
+            className="sticky top-[70px] h-[calc(100svh-70px)] min-h-[600px] w-full overflow-hidden bg-[var(--canvas)]/78"
           >
-            {/* Interactive muted steel-blue blueprint schematic (fades calmly as Intro settles) */}
+            {/* Full-bleed interactive circuit network — strictly inside Hero, fades completely to 0 before Intro */}
             <div
               ref={blueprintWrapRef}
               className="pointer-events-none absolute inset-0 z-0 will-change-[opacity]"
             >
-              <HeroBlueprintCanvas hostRef={stageRef} />
+              <HeroBlueprintCanvas hostRef={stageRef} active={circuitActive} />
             </div>
 
             {/* Faint architectural ruler ticks along outer wide-desktop edges */}
@@ -530,31 +668,87 @@ export function MagazineCoverHero({
             {/* Semantic Primary Heading */}
             <h1 className="sr-only">Jaideep Chouhan</h1>
 
-            {/* Upper Display Word (z-10): Sits gracefully behind hair crown */}
+            {/* ── UNIFIED TIGHT STACKED HERO NAME LOCKUP (Second Hook — zero vertical gulf!) ── */}
             <div
-              ref={topWordRef}
+              ref={nameLockupRef}
               aria-hidden="true"
-              className="cover-masthead-in pointer-events-none absolute inset-x-0 top-[6.8%] z-10 select-none text-center font-display font-bold uppercase leading-[0.84] tracking-[0.015em] text-[var(--ink)] will-change-transform"
-              style={{ fontSize: 'clamp(4.6rem, 10.1vw, 9.6rem)' }}
+              className="pointer-events-none absolute inset-x-0 top-[clamp(38px,5.6svh,64px)] z-10 flex flex-col items-center select-none"
             >
-              <span className="block whitespace-nowrap">Jaideep</span>
-            </div>
+              <div className="relative inline-flex flex-col items-center px-6 sm:px-9">
+                {/* Architectural Corner Viewfinder Brackets cradling the unified name */}
+                <span
+                  ref={bracketLeftRef}
+                  className="cover-fade-in absolute -bottom-1 left-0 top-1 w-3.5 border-y border-l border-[#416986]/55 will-change-transform"
+                >
+                  <span className="absolute -left-px top-1/2 h-2 w-[3px] -translate-y-1/2 bg-[#416986]/65" />
+                </span>
+                <span
+                  ref={bracketRightRef}
+                  className="cover-fade-in absolute -bottom-1 right-0 top-1 w-3.5 border-y border-r border-[#416986]/55 will-change-transform"
+                >
+                  <span className="absolute -right-px top-1/2 h-2 w-[3px] -translate-y-1/2 bg-[#416986]/65" />
+                </span>
 
-            {/* Lower Display Word — Back Solid Plane (z-10) */}
-            <div
-              ref={lowerWordBackRef}
-              aria-hidden="true"
-              className="cover-masthead-in pointer-events-none absolute inset-x-0 bottom-[19%] z-10 select-none text-center font-display font-bold uppercase leading-[0.82] tracking-[-0.035em] text-[var(--ink)] will-change-transform"
-              style={{ fontSize: 'clamp(4.2rem, 10.4vw, 9.9rem)' }}
-            >
-              <span className="block whitespace-nowrap">Chouhan</span>
+                {/* Line 1: JAIDEEP — Crisp solid carbon + offset steel-blue drafting outline echo */}
+                <div className="relative">
+                  <div
+                    ref={topEchoRef}
+                    className="masthead-draft-echo cover-masthead-in absolute inset-0 font-display font-bold uppercase leading-[0.86] tracking-[0.03em] will-change-transform"
+                    style={{
+                      fontSize: 'clamp(3.1rem, 6.7vw, 6.8rem)',
+                      transform: 'translate3d(5px, 4px, 0)',
+                    }}
+                  >
+                    <span className="block whitespace-nowrap">Jaideep</span>
+                  </div>
+                  <div
+                    ref={topWordRef}
+                    className="cover-masthead-in relative font-display font-bold uppercase leading-[0.86] tracking-[0.03em] text-[var(--ink)] will-change-transform"
+                    style={{ fontSize: 'clamp(3.1rem, 6.7vw, 6.8rem)' }}
+                  >
+                    <span className="block whitespace-nowrap">Jaideep</span>
+                  </div>
+                </div>
+
+                {/* Razor-thin registration seam uniting First & Last Name with zero dead space */}
+                <div
+                  ref={nameRuleRef}
+                  className="cover-fade-in my-[clamp(5px,0.8svh,10px)] flex w-full items-center gap-3 will-change-transform"
+                >
+                  <span className="h-px flex-1 bg-[var(--ink)]/22" />
+                  <span className="font-mono-archival shrink-0 text-[9.5px] font-medium uppercase tracking-[0.26em] text-[#416986]">
+                    Robotics Engineer
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--ink)]/22" />
+                </div>
+
+                {/* Line 2: CHOUHAN — Monumental anchor tucked tightly beneath JAIDEEP */}
+                <div className="relative">
+                  <div
+                    ref={lowerEchoRef}
+                    className="masthead-draft-echo cover-masthead-in absolute inset-0 font-display font-bold uppercase leading-[0.82] tracking-[-0.025em] will-change-transform"
+                    style={{
+                      fontSize: 'clamp(3.4rem, 7.65vw, 7.8rem)',
+                      transform: 'translate3d(-5px, 5px, 0)',
+                    }}
+                  >
+                    <span className="block whitespace-nowrap">Chouhan</span>
+                  </div>
+                  <div
+                    ref={lowerWordBackRef}
+                    className="cover-masthead-in relative font-display font-bold uppercase leading-[0.82] tracking-[-0.025em] text-[var(--ink)] will-change-transform"
+                    style={{ fontSize: 'clamp(3.4rem, 7.65vw, 7.8rem)' }}
+                  >
+                    <span className="block whitespace-nowrap">Chouhan</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* ── SETTLED INTRODUCTION & FOUR-ACT LAYOUT GRID (Measures exact target slots!) ── */}
             <div className="pointer-events-none absolute inset-0 z-[15] mx-auto flex max-w-[1440px] flex-col justify-center gap-6 px-8 py-6 xl:gap-8 xl:px-12 xl:py-8">
-              {/* Upper Spread: Left Portrait Anchor + Right Biography */}
+              {/* Upper Spread: Left Portrait Mat + Crisp Settled Portrait + Right Biography */}
               <div className="grid grid-cols-12 items-center gap-8 xl:gap-12">
-                {/* Left Column: Portrait Mat Anchor */}
                 <div className="col-span-4 flex justify-center xl:col-span-4">
                   <div
                     ref={introPortraitSlotRef}
@@ -572,10 +766,24 @@ export function MagazineCoverHero({
                         Jaipur
                       </span>
                     </div>
+
+                    {/* Exact high-resolution portrait locked to the pixel-reassembly destination */}
+                    <div
+                      ref={introPortraitImgWrapRef}
+                      className="pointer-events-none absolute inset-x-0 bottom-[2px] flex h-[85%] items-end justify-center opacity-0 will-change-[opacity]"
+                    >
+                      <img
+                        ref={introPortraitImgRef}
+                        src={ASSETS.studioPortrait}
+                        alt="Jaideep Chouhan framed studio portrait"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="block h-full w-auto max-w-full select-none object-contain object-bottom contrast-[1.06] saturate-[0.98]"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Right Column: Introduction About Me */}
                 <div
                   ref={introCopyRef}
                   className="col-span-8 flex flex-col justify-center opacity-0 will-change-transform xl:col-span-8"
@@ -641,7 +849,6 @@ export function MagazineCoverHero({
                 <div className="grid grid-cols-4 gap-5 xl:gap-6">
                   {pairedItems.map(({ plate, chapter }, idx) => (
                     <div key={plate.id} className="flex flex-col">
-                      {/* Invisible target measurement slot where the flying print locks flush */}
                       <div
                         ref={(el) => {
                           plateSlotRefs.current[idx] = el;
@@ -649,7 +856,6 @@ export function MagazineCoverHero({
                         aria-hidden="true"
                         className="aspect-[4/3] w-full max-h-[clamp(128px,19.5svh,192px)]"
                       />
-                      {/* Chapter text fades in cleanly right below each landed print */}
                       <div
                         ref={(el) => {
                           chapterTextRefs.current[idx] = el;
@@ -675,36 +881,61 @@ export function MagazineCoverHero({
               </div>
             </div>
 
-            {/* Subject Plane (z-20): The EXACT portrait cutout flying from center floor → left Intro mat */}
+            {/* Real Portrait-Colored Matte Square Pixel Diffusion Layer (z-20) */}
+            <canvas
+              ref={diffusionCanvasRef}
+              aria-hidden="true"
+              data-diffusion-canvas="true"
+              className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+            />
+
+            {/* Crisp Unboxed Hero Portrait IMG (z-20): Hands off smoothly to square pixel diffusion */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-center">
               <div
-                ref={portraitMoverRef}
-                className="cover-portrait-in flex origin-bottom items-end justify-center will-change-transform"
+                ref={heroPortraitWrapRef}
+                className="cover-portrait-in flex origin-bottom items-end justify-center will-change-[transform,opacity]"
               >
                 <img
-                  ref={portraitImgRef}
+                  ref={heroPortraitImgRef}
                   src={ASSETS.studioPortrait}
                   alt="Jaideep Chouhan, Robotics Engineer"
                   referrerPolicy="no-referrer"
                   draggable={false}
-                  className="block h-[clamp(470px,70svh,640px)] w-auto max-w-none select-none object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_20px_38px_rgba(15,23,42,0.16))_drop-shadow(0_4px_12px_rgba(15,23,42,0.08))]"
+                  className="block h-[clamp(420px,62svh,575px)] w-auto max-w-none select-none object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_20px_38px_rgba(15,23,42,0.16))_drop-shadow(0_4px_12px_rgba(15,23,42,0.08))]"
                 />
               </div>
             </div>
 
-            {/* Lower Display Word — Front Hairline Weave (z-30): Crosses strictly across blazer chest */}
+            {/* Hairline Foreground Weave (z-30): Pixel-locked delicate registration echo over lower word */}
             <div
-              ref={lowerWordFrontRef}
               aria-hidden="true"
-              className="cover-masthead-in pointer-events-none absolute inset-x-0 bottom-[19%] z-30 select-none text-center font-display font-bold uppercase leading-[0.82] tracking-[-0.035em] will-change-transform"
-              style={{ fontSize: 'clamp(4.2rem, 10.4vw, 9.9rem)' }}
+              className="pointer-events-none absolute inset-x-0 top-[clamp(38px,5.6svh,64px)] z-30 flex flex-col items-center select-none"
             >
-              <span className="masthead-outline-weave block whitespace-nowrap">
-                Chouhan
-              </span>
+              <div className="relative inline-flex flex-col items-center px-6 sm:px-9">
+                <div
+                  className="invisible font-display font-bold uppercase leading-[0.86] tracking-[0.03em]"
+                  style={{ fontSize: 'clamp(3.1rem, 6.7vw, 6.8rem)' }}
+                >
+                  <span className="block whitespace-nowrap">Jaideep</span>
+                </div>
+                <div className="invisible my-[clamp(5px,0.8svh,10px)] flex w-full items-center gap-3">
+                  <span className="font-mono-archival text-[9.5px] uppercase tracking-[0.26em]">
+                    Robotics Engineer
+                  </span>
+                </div>
+                <div
+                  ref={lowerWordFrontRef}
+                  className="cover-masthead-in font-display font-bold uppercase leading-[0.82] tracking-[-0.025em] will-change-transform"
+                  style={{ fontSize: 'clamp(3.4rem, 7.65vw, 7.8rem)' }}
+                >
+                  <span className="masthead-outline-weave block whitespace-nowrap">
+                    Chouhan
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* ── FOUR LIVE EXHIBITION PRINTS (z-30): Fly seamlessly from tilted hero flanks → aligned 4-Act shelf ── */}
+            {/* ── FOUR LIVE EXHIBITION PRINTS (z-30): Glide alongside pixel diffusion → aligned 4-Act shelf ── */}
             {pairedItems.map(({ pairing, plate }, idx) => (
               <button
                 key={plate.id}
@@ -741,7 +972,7 @@ export function MagazineCoverHero({
               </button>
             ))}
 
-            {/* Desktop Lower-Left Editorial Anchor + Quiet Scroll Cue (Hero Rest, keeps blazer spotless) */}
+            {/* Desktop Lower-Left Editorial Anchor + Quiet Scroll Cue */}
             <div
               ref={flankLeftRef}
               className="cover-fade-in absolute bottom-6 left-8 z-30 max-w-[270px] will-change-transform xl:bottom-7 xl:left-10 xl:max-w-[300px]"
@@ -756,7 +987,7 @@ export function MagazineCoverHero({
                 className="mt-3.5 inline-flex items-center gap-2 font-mono-archival text-[9.5px] uppercase tracking-[0.22em] text-[var(--muted)] will-change-transform"
               >
                 <span className="h-px w-4 bg-[var(--ink)]/45" />
-                <span>Scroll to rearrange ↓</span>
+                <span>Scroll to diffuse ↓</span>
               </div>
             </div>
 
@@ -784,15 +1015,14 @@ export function MagazineCoverHero({
         </section>
       )}
 
-      {/* ─── MOBILE, TABLET & REDUCED-MOTION: CLEAN STATIC COVER + STACKED INTRO & 4-ACT GRID ─── */}
+      {/* ─── MOBILE, TABLET & REDUCED-MOTION: FULL-HERO CIRCUIT COVER + CLEAN INTRO & 4-ACT GRID ─── */}
       <section
         aria-label="Studio Hero and Introduction"
         className={`border-b border-[var(--hairline)] ${isReducedMotion ? 'block' : 'lg:hidden'}`}
       >
-        {/* Cover Band */}
         <div
           ref={mobileCoverRef}
-          className="relative overflow-hidden bg-[var(--canvas)]/72"
+          className="relative overflow-hidden bg-[var(--canvas)]/78"
         >
           <HeroBlueprintCanvas hostRef={mobileCoverRef} />
           <div className="relative mx-auto h-[clamp(480px,64svh,580px)] max-w-[1680px] overflow-hidden px-4 sm:px-6 lg:h-[clamp(620px,78svh,720px)] lg:px-10">
@@ -814,20 +1044,59 @@ export function MagazineCoverHero({
 
             {isReducedMotion && <h1 className="sr-only">Jaideep Chouhan</h1>}
 
+            {/* Unified Tight Stacked Name Lockup (Mobile, Tablet & Reduced Motion) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-[3.1rem] z-10 select-none text-center font-display font-bold uppercase leading-[0.84] tracking-[0.015em] text-[var(--ink)] sm:top-[3.5rem]"
-              style={{ fontSize: 'clamp(3.9rem, 12vw, 10rem)' }}
+              className="pointer-events-none absolute inset-x-0 top-[clamp(44px,6.2svh,62px)] z-10 flex flex-col items-center select-none lg:top-[64px]"
             >
-              <span className="block whitespace-nowrap">Jaideep</span>
-            </div>
+              <div className="relative inline-flex flex-col items-center px-5 sm:px-8">
+                <span className="absolute -bottom-1 left-0 top-1 w-3 border-y border-l border-[#416986]/55" />
+                <span className="absolute -bottom-1 right-0 top-1 w-3 border-y border-r border-[#416986]/55" />
 
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-[13%] z-10 select-none text-center font-display font-bold uppercase leading-[0.82] tracking-[-0.035em] text-[var(--ink)] lg:bottom-[19%]"
-              style={{ fontSize: 'clamp(3.6rem, 13.8vw, 10.4rem)' }}
-            >
-              <span className="block whitespace-nowrap">Chouhan</span>
+                <div className="relative">
+                  <span
+                    className="masthead-draft-echo absolute inset-0 block whitespace-nowrap font-display font-bold uppercase leading-[0.86] tracking-[0.03em]"
+                    style={{
+                      fontSize: 'clamp(2.8rem, 11vw, 6.2rem)',
+                      transform: 'translate3d(3px, 3px, 0)',
+                    }}
+                  >
+                    Jaideep
+                  </span>
+                  <span
+                    className="relative block whitespace-nowrap font-display font-bold uppercase leading-[0.86] tracking-[0.03em] text-[var(--ink)]"
+                    style={{ fontSize: 'clamp(2.8rem, 11vw, 6.2rem)' }}
+                  >
+                    Jaideep
+                  </span>
+                </div>
+
+                <div className="my-1.5 flex w-full items-center gap-2.5 sm:my-2">
+                  <span className="h-px flex-1 bg-[var(--ink)]/22" />
+                  <span className="font-mono-archival shrink-0 text-[8.5px] font-medium uppercase tracking-[0.22em] text-[#416986] sm:text-[9.5px]">
+                    Robotics Engineer
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--ink)]/22" />
+                </div>
+
+                <div className="relative">
+                  <span
+                    className="masthead-draft-echo absolute inset-0 block whitespace-nowrap font-display font-bold uppercase leading-[0.82] tracking-[-0.025em]"
+                    style={{
+                      fontSize: 'clamp(3.15rem, 12.6vw, 7.2rem)',
+                      transform: 'translate3d(-3px, 4px, 0)',
+                    }}
+                  >
+                    Chouhan
+                  </span>
+                  <span
+                    className="relative block whitespace-nowrap font-display font-bold uppercase leading-[0.82] tracking-[-0.025em] text-[var(--ink)]"
+                    style={{ fontSize: 'clamp(3.15rem, 12.6vw, 7.2rem)' }}
+                  >
+                    Chouhan
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-center">
@@ -836,24 +1105,14 @@ export function MagazineCoverHero({
                 alt="Jaideep Chouhan, Robotics Engineer"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="block h-[clamp(320px,46svh,410px)] w-auto max-w-none select-none object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_20px_38px_rgba(15,23,42,0.16))_drop-shadow(0_4px_12px_rgba(15,23,42,0.08))] lg:h-[clamp(480px,68svh,600px)]"
+                className="block h-[clamp(300px,43svh,385px)] w-auto max-w-none select-none object-contain object-bottom contrast-[1.06] saturate-[0.98] [filter:drop-shadow(0_20px_38px_rgba(15,23,42,0.16))_drop-shadow(0_4px_12px_rgba(15,23,42,0.08))] lg:h-[clamp(440px,64svh,560px)]"
               />
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-[13%] z-30 select-none text-center font-display font-bold uppercase leading-[0.82] tracking-[-0.035em] lg:bottom-[19%]"
-              style={{ fontSize: 'clamp(3.6rem, 13.8vw, 10.4rem)' }}
-            >
-              <span className="masthead-outline-weave block whitespace-nowrap">
-                Chouhan
-              </span>
             </div>
           </div>
         </div>
 
-        {/* Settled Introduction & Paired Four-Act Photographic Cards */}
-        <div className="bg-white/55 px-4 py-8 backdrop-blur-[2px] sm:px-6 sm:py-12 lg:px-10 lg:py-16">
+        {/* Settled Introduction & Paired Four-Act Photographic Cards (no circuit lines here!) */}
+        <div className="bg-[var(--canvas)] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16">
           <div className="mx-auto max-w-[1440px]">
             <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center md:gap-10">
               <div className="hidden lg:col-span-3 lg:block">
