@@ -14,7 +14,7 @@ import {
   snapshotElementRect,
   type RectSnapshot,
 } from './PopOutOverlay';
-import { PortraitLidarStage } from './PortraitLidarStage';
+import { SculpturalPortraitStage } from './SculpturalPortraitStage';
 
 interface LandingPageProps {
   onNavigate: (page: PageId) => void;
@@ -125,9 +125,9 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Right Column: Chamfered Slate-Graphite Plane + Interactive LiDAR Point-Cloud Lens */}
+          {/* Right Column: Sculptural Three-Plane Relief + Engraved Topographic Plate */}
           <div className="relative flex justify-center self-end lg:col-span-6 lg:justify-end">
-            <PortraitLidarStage />
+            <SculpturalPortraitStage />
           </div>
         </div>
       </section>
