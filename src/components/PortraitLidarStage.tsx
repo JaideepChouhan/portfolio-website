@@ -325,49 +325,159 @@ export function PortraitLidarStage() {
       onPointerCancel={handlePointerLeave}
       className="relative w-full max-w-[540px] cursor-crosshair select-none pt-2 sm:pt-10 lg:max-w-[600px]"
     >
-      {/* Asymmetric Chamfered Slate-Graphite Architectural Plane (zero circles/arcs/rings) */}
+      {/* Classic Engraved Midnight-Slate Topographic Plate (glassmorphism reverted) */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 top-6 sm:top-14"
+        className="pointer-events-none absolute inset-x-0 bottom-0 top-6 sm:top-14"
         style={{
-          backgroundColor: '#1E293B',
-          clipPath: 'polygon(16% 8%, 92% 8%, 100% 18%, 100% 100%, 0 100%, 0 24%)',
+          filter:
+            'drop-shadow(0 24px 40px rgba(11, 18, 32, 0.22)) drop-shadow(0 6px 14px rgba(11, 18, 32, 0.12))',
         }}
       >
-        {/* Straight horizontal tick scales tucked clear of portrait edges */}
         <div
-          className="pointer-events-none absolute right-3.5 top-[24%] h-24 w-2.5 sm:right-5 sm:top-[25%] sm:h-28 sm:w-3"
+          className="relative h-full w-full overflow-hidden"
           style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(148,163,184,0.45) 0 1px, transparent 1px 10px)',
+            background:
+              'radial-gradient(ellipse 76% 62% at 50% 34%, #24354E 0%, #131F33 54%, #0B1220 100%)',
+            clipPath:
+              'polygon(16% 8%, 92% 8%, 100% 18%, 100% 100%, 0 100%, 0 24%)',
           }}
-        />
-        <div
-          className="pointer-events-none absolute left-3.5 top-[34%] h-20 w-2.5 sm:left-5 sm:top-[30%] sm:h-24 sm:w-3"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(148,163,184,0.4) 0 1px, transparent 1px 10px)',
-          }}
-        />
-        <div className="pointer-events-none absolute inset-x-[18%] top-[10%] h-[1px] bg-[#94A3B8]/30" />
-        <div className="pointer-events-none absolute inset-x-[5%] bottom-4 h-[1px] bg-[#94A3B8]/20" />
+        >
+          {/* Fine archival blueprint drafting grid */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(203, 213, 225, 0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(203, 213, 225, 0.055) 1px, transparent 1px)',
+              backgroundSize: '36px 36px',
+            }}
+          />
 
-        {/* Minimal monospace edge labels positioned strictly outside silhouette bounds */}
-        <span className="font-mono-archival absolute left-3.5 top-[26%] text-[9.5px] tracking-[0.14em] text-[#94A3B8] sm:left-[18%] sm:top-[12.5%] sm:text-[10px] sm:tracking-[0.16em]">
-          X: 26.9124
-        </span>
-        <div className="font-mono-archival absolute right-[6.5%] top-[12.5%] hidden text-right text-[9.5px] leading-[1.45] tracking-[0.12em] text-[#94A3B8] sm:flex sm:flex-col">
-          <span>{readout.active ? `X:${readout.x} Y:${readout.y}` : 'SCAN: STANDBY'}</span>
-          {readout.active && (
-            <span className="text-[#CBD5E1]">DEPTH: {readout.z}</span>
-          )}
+          {/* Subtle engraved topographic elevation contours (nod to DTMPointNet2 LiDAR terrain) */}
+          <svg
+            viewBox="0 0 600 620"
+            preserveAspectRatio="xMidYMid slice"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <g fill="none" strokeLinecap="round">
+              {/* Upper-left flowing ridge contours */}
+              <path
+                d="M-30,190 C55,165 115,215 190,175 C255,140 290,95 360,110 C445,128 505,180 630,140"
+                stroke="rgba(216, 195, 152, 0.20)"
+                strokeWidth="1"
+              />
+              <path
+                d="M-30,222 C60,194 126,246 208,200 C274,162 315,120 390,136 C470,152 520,204 630,170"
+                stroke="rgba(148, 163, 184, 0.16)"
+                strokeWidth="0.9"
+              />
+              <path
+                d="M-30,256 C68,224 140,278 228,228 C295,188 340,146 418,164 C495,182 536,232 630,202"
+                stroke="rgba(216, 195, 152, 0.14)"
+                strokeWidth="0.85"
+              />
+              <path
+                d="M-30,292 C78,258 156,310 248,260 C318,222 365,176 445,194 C520,210 554,262 630,234"
+                stroke="rgba(148, 163, 184, 0.13)"
+                strokeWidth="0.8"
+              />
+              {/* Mid-flank subtle horizon contours */}
+              <path
+                d="M-30,360 C72,330 148,378 242,336 C332,296 392,262 490,288 C550,304 590,322 630,306"
+                stroke="rgba(148, 163, 184, 0.11)"
+                strokeWidth="0.8"
+              />
+              <path
+                d="M-30,398 C82,368 164,412 262,372 C352,336 414,304 508,330 C562,344 598,358 630,344"
+                stroke="rgba(216, 195, 152, 0.12)"
+                strokeWidth="0.8"
+              />
+              {/* Lower flanking elevation echoes */}
+              <path
+                d="M-30,486 C75,456 155,498 250,466 C348,432 425,402 528,430 C575,442 605,456 630,442"
+                stroke="rgba(148, 163, 184, 0.12)"
+                strokeWidth="0.8"
+              />
+              <path
+                d="M-30,526 C88,498 170,536 268,504 C368,472 440,446 544,474 C584,484 610,496 630,484"
+                stroke="rgba(216, 195, 152, 0.11)"
+                strokeWidth="0.8"
+              />
+              {/* Delicate lower-right & mid-left elevation crosshairs clear of labels */}
+              <path
+                d="M524,458 h12 M530,452 v12 M56,214 h12 M62,208 v12"
+                stroke="rgba(216, 195, 152, 0.34)"
+                strokeWidth="0.9"
+              />
+            </g>
+          </svg>
+
+          {/* Subtle matte archival slate texture */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.045]"
+            style={{
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")",
+            }}
+          />
+
+          {/* Straight classic brass/slate drafting ticks tucked clear of portrait edges */}
+          <div
+            className="pointer-events-none absolute right-3.5 top-[26%] h-24 w-2.5 sm:right-5 sm:top-[28%] sm:h-28 sm:w-3"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(to bottom, rgba(216, 195, 152, 0.42) 0 1px, transparent 1px 10px)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute left-3.5 top-[34%] h-20 w-2.5 sm:left-5 sm:top-[32%] sm:h-24 sm:w-3"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(to bottom, rgba(216, 195, 152, 0.36) 0 1px, transparent 1px 10px)',
+            }}
+          />
+          <div className="pointer-events-none absolute inset-x-[18%] top-[10%] h-[1px] bg-[#D8C398]/30" />
+          <div className="pointer-events-none absolute inset-x-[5%] bottom-4 h-[1px] bg-[#D8C398]/22" />
+
+          {/* Minimal monospace edge labels positioned strictly outside silhouette bounds */}
+          <span className="font-mono-archival absolute left-3.5 top-[26%] text-[9.5px] tracking-[0.14em] text-[#CBD5E1] sm:left-[18%] sm:top-[12.5%] sm:text-[10px] sm:tracking-[0.16em]">
+            X: 26.9124
+          </span>
+          <div className="font-mono-archival absolute right-[6.5%] top-[12.5%] hidden text-right text-[9.5px] leading-[1.45] tracking-[0.12em] text-[#D8C398]/90 sm:flex sm:flex-col">
+            <span>{readout.active ? `X:${readout.x} Y:${readout.y}` : 'SCAN: STANDBY'}</span>
+            {readout.active && (
+              <span className="text-[#F1F5F9]">DEPTH: {readout.z}</span>
+            )}
+          </div>
+          <span className="font-mono-archival absolute bottom-7 left-2.5 rotate-180 text-[9px] tracking-[0.18em] text-[#CBD5E1]/90 [writing-mode:vertical-rl] sm:bottom-9 sm:left-4 sm:text-[10px]">
+            12-DOF SYSTEM
+          </span>
+          <span className="font-mono-archival absolute bottom-7 right-2.5 text-[9px] tracking-[0.18em] text-[#D8C398]/85 [writing-mode:vertical-rl] sm:bottom-9 sm:right-4 sm:text-[10px]">
+            CAD / PERCEPTION
+          </span>
         </div>
-        <span className="font-mono-archival absolute bottom-7 left-2.5 rotate-180 text-[9px] tracking-[0.18em] text-[#94A3B8] [writing-mode:vertical-rl] sm:bottom-9 sm:left-4 sm:text-[10px]">
-          12-DOF SYSTEM
-        </span>
-        <span className="font-mono-archival absolute bottom-7 right-2.5 text-[9px] tracking-[0.18em] text-[#94A3B8] [writing-mode:vertical-rl] sm:bottom-9 sm:right-4 sm:text-[10px]">
-          CAD / PERCEPTION
-        </span>
+
+        {/* Classic inset hairline antique-champagne border tracing the chamfered plate */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <polygon
+            points="16,8 92,8 100,18 100,100 0,100 0,24"
+            fill="none"
+            stroke="rgba(216, 195, 152, 0.34)"
+            strokeWidth="1.2"
+            vectorEffect="non-scaling-stroke"
+          />
+          <polygon
+            points="17.2,9.2 91.2,9.2 98.6,18.6 98.6,98.6 1.4,98.6 1.4,24.8"
+            fill="none"
+            stroke="rgba(203, 213, 225, 0.14)"
+            strokeWidth="0.7"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
       </div>
 
       {/* Transparent cutout portrait anchored flush to bottom-0, rising above the chamfered plane */}

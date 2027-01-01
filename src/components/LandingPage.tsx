@@ -8,6 +8,7 @@ import {
   type GalleryPlate,
 } from '../data/portfolioData';
 import type { PageId } from './Header';
+import { HeroBlueprintCanvas } from './HeroBlueprintCanvas';
 import {
   PopOutOverlay,
   snapshotElementRect,
@@ -29,6 +30,7 @@ export function LandingPage({
   const [originEl, setOriginEl] = useState<HTMLElement | null>(null);
   const [originRect, setOriginRect] = useState<RectSnapshot | null>(null);
   const plateRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const heroRef = useRef<HTMLElement>(null);
 
   const openPlate = (plate: GalleryPlate) => {
     const el = plateRefs.current[plate.id] ?? null;
@@ -52,9 +54,13 @@ export function LandingPage({
     <div className="animate-atelier-in">
       {/* Light-Mode Industrial Robotics Engineering Hero */}
       <section
+        ref={heroRef}
         aria-label="Studio Hero"
-        className="relative overflow-x-clip border-b border-[var(--hairline)] bg-[var(--canvas)]/70"
+        className="relative overflow-hidden border-b border-[var(--hairline)] bg-[var(--canvas)]/70"
       >
+        {/* Interactive blueprint schematic lines with muted steel-blue node pings (hero only) */}
+        <HeroBlueprintCanvas hostRef={heroRef} />
+
         {/* Faint vertical ruler tick marks along left and right edges (zero circles/rings/halos) */}
         <div
           aria-hidden="true"
