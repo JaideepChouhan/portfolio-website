@@ -3,18 +3,16 @@ import { useRef, useState } from 'react';
 import {
   EXPERIENCE_SUMMARY,
   GALLERY_PLATES,
-  LIFE_CHAPTERS,
   PROFILE,
   type GalleryPlate,
 } from '../data/portfolioData';
 import type { PageId } from './Header';
-import { HeroBlueprintCanvas } from './HeroBlueprintCanvas';
+import { MagazineCoverHero } from './MagazineCoverHero';
 import {
   PopOutOverlay,
   snapshotElementRect,
   type RectSnapshot,
 } from './PopOutOverlay';
-import { SculpturalPortraitStage } from './SculpturalPortraitStage';
 
 interface LandingPageProps {
   onNavigate: (page: PageId) => void;
@@ -30,10 +28,9 @@ export function LandingPage({
   const [originEl, setOriginEl] = useState<HTMLElement | null>(null);
   const [originRect, setOriginRect] = useState<RectSnapshot | null>(null);
   const plateRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const heroRef = useRef<HTMLElement>(null);
 
-  const openPlate = (plate: GalleryPlate) => {
-    const el = plateRefs.current[plate.id] ?? null;
+  const openPlate = (plate: GalleryPlate, explicitEl?: HTMLElement | null) => {
+    const el = explicitEl ?? plateRefs.current[plate.id] ?? null;
     setOriginEl(el);
     setOriginRect(snapshotElementRect(el));
     setSelectedPlate(plate);
@@ -52,130 +49,8 @@ export function LandingPage({
 
   return (
     <div className="animate-atelier-in">
-      {/* Light-Mode Industrial Robotics Engineering Hero */}
-      <section
-        ref={heroRef}
-        aria-label="Studio Hero"
-        className="relative overflow-hidden border-b border-[var(--hairline)] bg-[var(--canvas)]/70"
-      >
-        {/* Interactive blueprint schematic lines with muted steel-blue node pings (hero only) */}
-        <HeroBlueprintCanvas hostRef={heroRef} />
-
-        {/* Faint vertical ruler tick marks along left and right edges (zero circles/rings/halos) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 hidden w-4 xl:block"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(15,23,42,0.22) 0 1px, transparent 1px 16px)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-4 xl:block"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(15,23,42,0.22) 0 1px, transparent 1px 16px)',
-          }}
-        />
-
-        <div className="mx-auto grid max-w-[1680px] grid-cols-1 items-end gap-4 px-4 pt-6 sm:gap-8 sm:px-6 sm:pt-10 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pt-14 xl:px-10">
-          {/* Left Column: Technical Eyebrow, Tight Display Title, Copy, Pills, Coordinates */}
-          <div className="relative z-10 pb-2 sm:pb-6 lg:col-span-6 lg:pb-20">
-            <p className="font-mono-archival inline-flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] sm:text-xs">
-              <span
-                aria-hidden="true"
-                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]"
-              />
-              <span>B.TECH ECE · ROS 2 · LIDAR · JAIPUR</span>
-            </p>
-
-            <h1
-              className="mt-3 font-display font-bold uppercase leading-[0.94] tracking-[-0.025em] text-[var(--ink)] sm:mt-5"
-              style={{ fontSize: 'clamp(2.85rem, 6.8vw, 6.2rem)' }}
-            >
-              <span className="block">Jaideep</span>
-              <span className="block">Chouhan</span>
-            </h1>
-
-            <p className="mt-3.5 max-w-[46ch] text-base leading-relaxed text-[var(--ink-soft)] sm:mt-6 sm:text-lg">
-              Robotics engineer building autonomous systems, perception pipelines, and custom hardware.
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-4">
-              <button
-                type="button"
-                onClick={() => onNavigate('projects')}
-                className="whitespace-nowrap rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] sm:px-6 sm:py-3"
-              >
-                Explore Projects
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('certificates')}
-                className="whitespace-nowrap rounded-full border border-[var(--hairline)] bg-white/80 px-5 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] sm:px-6 sm:py-3"
-              >
-                Certificate Book →
-              </button>
-            </div>
-
-            <div className="mt-5 border-t border-[var(--hairline)] pt-3 font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--muted)] sm:mt-8 sm:pt-4 lg:mt-14">
-              <span className="block text-[var(--ink-soft)]">LOC:</span>
-              <span className="mt-0.5 block tabular-nums">26.9124° N, 75.7873° E</span>
-            </div>
-          </div>
-
-          {/* Right Column: Sculptural Three-Plane Relief + Engraved Topographic Plate */}
-          <div className="relative flex justify-center self-end lg:col-span-6 lg:justify-end">
-            <SculpturalPortraitStage />
-          </div>
-        </div>
-      </section>
-
-      {/* Minimal Light-Mode Architectural Band: Four Life Acts (no dates) */}
-      <section
-        aria-label="Life chapters"
-        className="border-b border-[var(--hairline)] bg-white/45 backdrop-blur-[2px]"
-      >
-        <div className="mx-auto max-w-[1680px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14 xl:px-10">
-          <div className="mb-7 flex items-center gap-4 sm:mb-9">
-            <span
-              aria-hidden="true"
-              className="inline-block h-1.5 w-1.5 shrink-0 bg-[var(--ink)]"
-            />
-            <p className="font-mono-archival shrink-0 text-[10.5px] font-medium uppercase tracking-[0.22em] text-[var(--muted)] sm:text-[11px]">
-              A Four-Act Studio Journey
-            </p>
-            <div aria-hidden="true" className="h-px flex-1 bg-[var(--hairline)]" />
-          </div>
-
-          <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 sm:divide-y-0 lg:grid-cols-4 lg:gap-0 lg:divide-x">
-            {LIFE_CHAPTERS.map((chapter, idx) => (
-              <article
-                key={chapter.index}
-                className="group relative flex flex-col py-6 first:pt-0 last:pb-0 sm:py-0 lg:px-8 lg:first:pl-0 lg:last:pr-0"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mb-4 hidden h-[1.5px] w-6 bg-[var(--hairline)] transition-all duration-300 group-hover:w-12 group-hover:bg-[var(--ink)] lg:block"
-                />
-                <div className="flex items-center justify-between font-mono-archival text-[10.5px] font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
-                  <span>{chapter.index}</span>
-                  <span className="tabular-nums text-[var(--ink-soft)]/70">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                </div>
-                <h2 className="mt-2 font-display text-xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-[22px]">
-                  {chapter.title}
-                </h2>
-                <p className="mt-2.5 text-[14px] leading-relaxed text-[var(--ink-soft)]">
-                  {chapter.summary}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Unified Scroll-Choreographed Magazine-Cover Hero ↔ Introduction & Four-Act Exhibition */}
+      <MagazineCoverHero onNavigate={onNavigate} onOpenPlate={openPlate} />
 
       {/* Interactive Art Gallery Wall */}
       <section
